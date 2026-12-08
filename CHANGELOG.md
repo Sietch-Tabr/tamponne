@@ -4,6 +4,16 @@ Toutes les évolutions notables de Tamponné, de la plus récente à la plus
 ancienne. Le détail de chaque version est aussi publié sur la page
 [Releases](https://github.com/Sietch-Tabr/tamponne/releases) du dépôt.
 
+## [1.7.12] — 2026-12-08
+
+### Corrections
+
+- Choisir le service public : le domaine métier de chaque offre s'affiche de nouveau (le site a changé le balisage du tag de domaine)
+
+### Dépendances
+
+- PySide6 6.12.1 (version corrective de Qt 6.12)
+
 ## [1.7.11] — 2026-11-26
 
 ### Corrections
