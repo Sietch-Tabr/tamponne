@@ -115,7 +115,7 @@ def extraire_offres(html: str) -> list[Offre]:
 
         ref_m = _RE_REFERENCE.search(url)
         reference = ref_m.group(1) if ref_m else ""
-        tag_domaine = carte.find("a", class_=_RE_FR_TAG)
+        tag_domaine = carte.find(class_=_RE_FR_TAG)
         infos = _informations_carte(carte)
         offres.append(
             {
