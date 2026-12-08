@@ -26,7 +26,7 @@ _DESCRIPTION_AVEC_BR = (
 _CARTE_MINIMALE = """
 <div class="fr-card__body">
   <h3><a href="/offre/reference-ABC123/">Chargé de mission numérique</a></h3>
-  <a class="fr-tag">Numérique</a>
+  <p class="fr-tag ">Numérique</p>
   <ul>
     <li class="fr-icon--sm fr-icon-map-pin-2-line">
       <span class="sr-only">Localisation</span> Paris (75)
