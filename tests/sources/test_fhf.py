@@ -41,6 +41,25 @@ def test_extraire_offres_carte_minimale() -> None:
     assert offre["source"] == SOURCE_LABEL
 
 
+def test_extraire_offres_ville_avec_parenthese_imbriquee_retourne_ville_et_departement() -> None:
+    html = _CARTE_MINIMALE.replace(
+        "Centre hospitalier  (Carcassonne)",
+        "Hôpital de Reignier- Section EHPAD (REIGNIER (74))",
+    )
+    offre = extraire_offres(html)[0]
+    assert offre["employeur"] == "Hôpital de Reignier- Section EHPAD"
+    assert offre["localisation"] == "REIGNIER (74)"
+
+
+def test_extraire_offres_parenthese_dans_le_nom_garde_la_derniere_comme_ville() -> None:
+    html = _CARTE_MINIMALE.replace(
+        "Centre hospitalier  (Carcassonne)", "Centre (CH) de Test (Albi)"
+    )
+    offre = extraire_offres(html)[0]
+    assert offre["employeur"] == "Centre (CH) de Test"
+    assert offre["localisation"] == "Albi"
+
+
 def test_extraire_offres_sans_lien_ignoree() -> None:
     html = '<article class="card-offer"><h3 class="card-title">Titre</h3></article>'
     assert extraire_offres(html) == []

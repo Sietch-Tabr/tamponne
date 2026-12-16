@@ -12,7 +12,8 @@ URL_BASE = "https://emploi.fhf.fr"
 SOURCE_LABEL = "FHF"
 
 _RE_ESPACES = re.compile(r"\s+")
-_RE_VILLE = re.compile(r"\(([^)]+)\)\s*$")
+# Une parenthèse imbriquée est permise : « (REIGNIER (74)) ».
+_RE_VILLE = re.compile(r"\(((?:[^()]|\([^()]*\))+)\)\s*$")
 _RE_DATE_PUBLICATION_CARTE = re.compile(r"Publié le (\d{2})\.(\d{2})\.(\d{4})")
 _RE_URL = re.compile(r"https?://\S+")
 _LIBELLE_PUBLICATION = "Publié le"
