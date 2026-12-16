@@ -4,6 +4,17 @@ Toutes les évolutions notables de Tamponné, de la plus récente à la plus
 ancienne. Le détail de chaque version est aussi publié sur la page
 [Releases](https://github.com/Sietch-Tabr/tamponne/releases) du dépôt.
 
+## [1.7.13] — 2026-12-16
+
+### Corrections
+
+- Fonction publique hospitalière : la ville d'une offre est lue même quand l'établissement la donne avec une parenthèse imbriquée (« … (REIGNIER (74)) »), elle restait vide et collée au nom de l'employeur
+
+### Dépendances
+
+- urllib3 2.8.1 : correctifs de sécurité (en-têtes de proxy exposés dans les tunnels, flux gzip multi-membres, tailles de blocs négatives, flux Brotli en boucle)
+- soupsieve 4.1.5, packaging 26.4, librt 0.17.0
+
 ## [1.7.12] — 2026-12-08
 
 ### Corrections
