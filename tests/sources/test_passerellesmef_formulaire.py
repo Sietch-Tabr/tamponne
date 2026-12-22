@@ -3,6 +3,7 @@
 import pytest
 from unittest.mock import Mock
 
+from src.sources import reseau
 from src.sources import passerellesmef
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
 from src.sources.passerellesmef.formulaire import (
@@ -165,7 +166,7 @@ def _offre(reference: str, localisation: str) -> Offre:
 def _site(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[object]]:
     """Site simulé ; renvoie le journal de ses échanges."""
     echanges: dict[str, list[object]] = {"envois": [], "fiches": [], "pages": []}
-    monkeypatch.setattr(passerellesmef.time, "sleep", Mock(return_value=None))
+    monkeypatch.setattr(reseau, "patienter", Mock(return_value=None))
     monkeypatch.setattr(passerellesmef, "nouvelle_session", lambda: None)
     monkeypatch.setattr(
         passerellesmef, "obtenir_formulaire", Mock(return_value=FORMULAIRE)

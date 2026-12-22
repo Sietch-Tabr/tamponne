@@ -7,6 +7,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from src.sources import reseau
 from src.sources import choisirleservicepublic as csp
 from src.sources import emploiterritorial, fhf, passerellesmef
 from src.types import Offre
@@ -35,7 +36,7 @@ def _offres_de_page(html: str) -> list[Offre]:
 @pytest.fixture(autouse=True)
 def _sans_attente(monkeypatch: pytest.MonkeyPatch) -> None:
     for module in (csp, emploiterritorial, fhf, passerellesmef):
-        monkeypatch.setattr(module.time, "sleep", Mock(return_value=None))
+        monkeypatch.setattr(reseau, "patienter", Mock(return_value=None))
 
 
 def _progression() -> tuple[list[tuple[int, int]], Callable[[int, int], None]]:

@@ -365,3 +365,18 @@ def test_une_redirection_vers_http_est_refusee(
 
     with pytest.raises(RuntimeError, match="non chiffrée"):
         Session({}).lire("https://exemple.test/")
+
+
+def test_lire_apres_interruption_echoue_puis_reprend(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    simuler_reseau(monkeypatch, ReponseHttp("page"))
+
+    reseau.interrompre()
+    try:
+        with pytest.raises(RuntimeError, match="interrompue"):
+            Session({}).lire("https://exemple.test/")
+    finally:
+        reseau.reprendre()
+
+    assert Session({}).lire("https://exemple.test/").texte() == "page"

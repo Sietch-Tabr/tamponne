@@ -332,14 +332,15 @@ def test_cache_details_non_enregistre_sans_lever_si_le_fichier_est_tenu(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     refuse = Mock(side_effect=PermissionError("tenu par l'antivirus"))
-
-    monkeypatch.setattr(cache, "ecriture_atomique", refuse)
     cache_details = cache.CacheDetailsDisque()
     cache_details.ecrire("https://x/1", _detail())
-    cache_details.enregistrer()  # ne lève pas
-    assert not cache.CHEMIN_DETAILS.exists()
 
-    monkeypatch.undo()
+    # Contexte et non `undo()`, qui lèverait aussi les redirections de conftest.
+    with monkeypatch.context() as contexte:
+        contexte.setattr(cache, "ecriture_atomique", refuse)
+        cache_details.enregistrer()  # ne lève pas
+        assert not cache.CHEMIN_DETAILS.exists()
+
     cache_details.enregistrer()  # réessayé à l'occasion suivante
     assert cache.CHEMIN_DETAILS.exists()
 

@@ -148,6 +148,25 @@ def _lire_corps(reponse: Any, url: str) -> bytes:
     return b"".join(morceaux)
 
 
+_arret = threading.Event()
+"""Levé à la fermeture : plus aucune requête ne part, les attentes cessent."""
+
+
+def interrompre() -> None:
+    """Fait échouer toute requête à venir, jusqu'à `reprendre()`."""
+    _arret.set()
+
+
+def reprendre() -> None:
+    """Rétablit le réseau après `interrompre()`."""
+    _arret.clear()
+
+
+def patienter(delai: float) -> None:
+    """Pause de courtoisie entre deux requêtes, écourtée par `interrompre()`."""
+    _arret.wait(delai)
+
+
 class Session:
     """Requêtes d'une même recherche : en-têtes communs et cookies du site.
 
@@ -196,6 +215,8 @@ class Session:
         corps = None if donnees is None else urlencode(donnees)
         courante = url
         for _ in range(_REDIRECTIONS_MAX + 1):
+            if _arret.is_set():
+                raise RuntimeError("Recherche interrompue à la fermeture.")
             hote = urlsplit(courante).hostname or ""
             entetes = self._entetes_pour(hote)
             if corps is not None:

@@ -3,6 +3,7 @@
 import pytest
 from unittest.mock import Mock
 
+from src.sources import reseau
 from src.sources import passerellesmef
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
 from src.sources.passerellesmef.filtrage import (
@@ -171,7 +172,7 @@ def _site(monkeypatch: pytest.MonkeyPatch) -> dict[str, DetailOffre]:
         _offre("marne", "Haute-Marne (52)"),
         _offre("sans-lieu", ""),
     ]
-    monkeypatch.setattr(passerellesmef.time, "sleep", Mock(return_value=None))
+    monkeypatch.setattr(reseau, "patienter", Mock(return_value=None))
     monkeypatch.setattr(passerellesmef, "nouvelle_session", lambda: None)
     monkeypatch.setattr(passerellesmef, "obtenir_formulaire", Mock(return_value=""))
     monkeypatch.setattr(

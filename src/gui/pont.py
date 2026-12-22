@@ -75,9 +75,9 @@ class Pont(QObject):
 
     def arreter(self) -> None:
         """Attend la fin des traitements en arrière-plan avant de quitter."""
+        self._reglages.arreter()
         self._suivi.arreter()
         self._recherche.arreter()
-        self._reglages.arreter()
 
     def _lire_mise_a_jour_disponible(self) -> bool:
         return bool(self._reglages.pastille)

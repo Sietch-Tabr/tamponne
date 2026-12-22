@@ -53,6 +53,7 @@ from src.recherche.export import exporter_html
 from src.recherche.orchestration import post_traiter_resultats
 from src.sources.choisirleservicepublic import MAX_PAGES
 from src.sources.detail import recuperer_detail_offre
+from src.sources import reseau
 from src.types import DetailOffre, FiltresRecherche, Offre, Organisations, Profil
 
 journal = logging.getLogger(__name__)
@@ -644,13 +645,16 @@ class ControleurRecherche(QObject):
     def arreter(self) -> None:
         """Attend la fin d'une recherche ou d'un appel réseau en cours :
         détruire un `QThread` encore actif fait planter le processus."""
-        threads = [t for t, _ in self._taches]
-        if self._thread is not None:
-            threads.append(self._thread)
-        for thread in threads:
+        # Les tâches (suivi d'une offre) vont au bout, la recherche est abandonnée.
+        for thread, _ in self._taches:
             if thread.isRunning():
                 thread.quit()
                 thread.wait()
+        if self._thread is not None and self._thread.isRunning():
+            reseau.interrompre()
+            self._thread.quit()
+            self._thread.wait()
+            reseau.reprendre()
         if self._cache_details is not None:
             self._cache_details.enregistrer()
 

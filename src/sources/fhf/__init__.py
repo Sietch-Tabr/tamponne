@@ -6,10 +6,10 @@ Portail Drupal de la FPH. Le site filtre par mot-clé et par département
 donne exactement les offres de ses établissements, sans lire aucune fiche.
 """
 
-import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
+from src.sources import reseau
 from src.filtres import libelle_lieu, numeros_departements
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
 from src.sources.fhf.api import (
@@ -91,7 +91,7 @@ class Fhf:
         opener = nouvelle_session()
 
         def _page(numero: int) -> list[Offre]:
-            time.sleep(_DELAI_COURTOISIE)
+            reseau.patienter(_DELAI_COURTOISIE)
             url = construire_url_recherche(query, numero, departement)
             return extraire_offres(obtenir_page_recherche(opener, url).get("html", ""))
 

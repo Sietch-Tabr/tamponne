@@ -9,9 +9,9 @@ cadre d'emplois/grade fonctionnent côté site (vérifié) mais restent à
 mapper, ignorés silencieusement en attendant plutôt que mappés à l'aveugle.
 """
 
-import time
 from collections.abc import Callable
 
+from src.sources import reseau
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
 from src.sources.emploiterritorial.api import (
     construire_url_recherche,
@@ -97,7 +97,7 @@ class EmploiTerritorial:
         pages_a_charger = min(nb_pages, MAX_PAGES)
         if on_page:
             on_page(1, pages_a_charger)
-        time.sleep(_DELAI_COURTOISIE)
+        reseau.patienter(_DELAI_COURTOISIE)
         html_cumule = obtenir_page_suivante(opener, pages_a_charger)
         toutes_offres = extraire_offres(html_cumule)
         if on_page:
