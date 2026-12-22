@@ -114,7 +114,11 @@ ApplicationWindow {
 
             Logotype {}
             Text {
-                text: "Offres de la fonction publique · 4 sources"
+                objectName: "sousTitre"
+                readonly property int nombreSources: Object.values(fenetre.pont.reglages.sources_actives)
+                    .filter(active => active).length
+                text: "Offres de la fonction publique · " + nombreSources
+                    + (nombreSources > 1 ? " sources" : " source")
                 color: Theme.sousLogo
                 font.family: Theme.policeTexte
                 font.pixelSize: 15

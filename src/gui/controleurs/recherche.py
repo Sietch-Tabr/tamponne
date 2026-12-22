@@ -53,6 +53,7 @@ from src.recherche.export import exporter_html
 from src.recherche.orchestration import post_traiter_resultats
 from src.sources.choisirleservicepublic import MAX_PAGES
 from src.sources.detail import recuperer_detail_offre
+from src.sources import reseau
 from src.types import DetailOffre, FiltresRecherche, Offre, Organisations, Profil
 
 journal = logging.getLogger(__name__)
@@ -236,6 +237,9 @@ class ControleurRecherche(QObject):
     def _lire_peut_filtrer_nouvelles(self) -> bool:
         return 0 < self._nb_nouvelles < self._modele.rowCount()
 
+    def _lire_filtre_nouvelles(self) -> bool:
+        return self._proxy.nouvelles_seulement_actif()
+
     def _lire_ligne_selectionnee(self) -> int:
         return self._ligne_selectionnee
 
@@ -280,6 +284,7 @@ class ControleurRecherche(QObject):
     peut_filtrer_nouvelles = Property(
         bool, _lire_peut_filtrer_nouvelles, notify=etat_change
     )
+    filtre_nouvelles = Property(bool, _lire_filtre_nouvelles, notify=etat_change)
     ligne_selectionnee = Property(
         int, _lire_ligne_selectionnee, notify=selection_change
     )
@@ -640,13 +645,16 @@ class ControleurRecherche(QObject):
     def arreter(self) -> None:
         """Attend la fin d'une recherche ou d'un appel réseau en cours :
         détruire un `QThread` encore actif fait planter le processus."""
-        threads = [t for t, _ in self._taches]
-        if self._thread is not None:
-            threads.append(self._thread)
-        for thread in threads:
+        # Les tâches (suivi d'une offre) vont au bout, la recherche est abandonnée.
+        for thread, _ in self._taches:
             if thread.isRunning():
                 thread.quit()
                 thread.wait()
+        if self._thread is not None and self._thread.isRunning():
+            reseau.interrompre()
+            self._thread.quit()
+            self._thread.wait()
+            reseau.reprendre()
         if self._cache_details is not None:
             self._cache_details.enregistrer()
 
@@ -875,6 +883,13 @@ class ControleurRecherche(QObject):
         """Ouvre un lien https (Postuler, Consulter en ligne)."""
         if url.startswith("https://"):
             QDesktopServices.openUrl(QUrl(url))
+
+    @Slot(result=bool)
+    def selection_deja_suivie(self) -> bool:
+        """Vrai si l'offre sélectionnée a déjà un dossier : la suivre de
+        nouveau effacerait son historique, à confirmer."""
+        offre = self._offre_selectionnee()
+        return offre is not None and offre["reference"] in charger_candidatures()
 
     @Slot()
     def tamponner_pour_suivi(self) -> None:

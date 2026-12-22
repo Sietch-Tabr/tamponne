@@ -189,11 +189,13 @@ Item {
                     titre: "Les sources consultées"
                     Definition { text: "Quatre sites, activables dans Réglages\u00a0› Sources consultées. Ils ne comprennent pas tous les mêmes cases\u00a0:" }
                     Terme { text: "Choisir le service public" }
-                    Definition { text: "Toutes les cases. Seul site à connaître domaines et organisations." }
+                    Definition { text: "Toutes les cases." }
                     Terme { text: "emploi-territorial.fr" }
-                    Definition { text: "Catégorie, expérience, management, télétravail, mot-clé, «\u00a0Titulaire uniquement\u00a0» et localisations par département (une région seule ne restreint pas le lieu)." }
-                    Terme { text: "Passerelles (Bercy) et FHF" }
-                    Definition { text: "Mot-clé seulement\u00a0: leurs résultats sont plus larges." }
+                    Definition { text: "Catégorie, expérience, management, télétravail, mot-clé, «\u00a0Titulaire uniquement\u00a0» et localisations (une région vaut pour tous ses départements)." }
+                    Terme { text: "Passerelles (Bercy)" }
+                    Definition { text: "Toutes les cases sauf le type de poste." }
+                    Terme { text: "FHF" }
+                    Definition { text: "Mot-clé et localisations. La catégorie, le domaine, l'organisation, le type de poste, l'expérience, le management et le télétravail ne s'appliquent pas\u00a0: ses résultats sont plus larges." }
                     Terme { text: "Pour toutes les sources" }
                     Definition { text: "Corps / grade et Grades supérieurs s'appliquent au titre de chaque offre. Un site n'est pas interrogé si son versant n'est pas coché (emploi-territorial\u00a0: Territorial, Passerelles\u00a0: État, FHF\u00a0: Hospitalier)." }
                 }

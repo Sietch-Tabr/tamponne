@@ -4,10 +4,10 @@ Voir RECHERCHES.md section 7 pour le détail du mécanisme de pagination.
 """
 
 import threading
-import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
+from src.sources import reseau
 from src.filtres import (
     CATEGORIES,
     DATES_PUBLICATION,
@@ -164,7 +164,7 @@ class ChoisirLeServicePublic:
         lues = [1]
 
         def _page(numero: int) -> list[Offre]:
-            time.sleep(_DELAI_COURTOISIE)
+            reseau.patienter(_DELAI_COURTOISIE)
             reponse = obtenir_page_offres(construire_url(numero))
             offres_page = extraire_offres(reponse.get("html", ""))
             with verrou:

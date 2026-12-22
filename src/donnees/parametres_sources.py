@@ -38,7 +38,7 @@ def charger_sources_actives() -> dict[str, bool]:
     if CHEMIN_SOURCES.exists():
         try:
             lu = json.loads(CHEMIN_SOURCES.read_text(encoding="utf-8"))
-        except json.JSONDecodeError, OSError:
+        except ValueError, OSError:
             lu = None
         if isinstance(lu, dict):
             etats = lu

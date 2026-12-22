@@ -124,6 +124,35 @@ def _verifier_manifeste(archive: zipfile.ZipFile) -> None:
         )
 
 
+def _evenement_valide(evenement: object) -> bool:
+    return isinstance(evenement, dict) and all(
+        isinstance(evenement.get(cle), str) for cle in ("date", "type", "note")
+    )
+
+
+def _candidature_valide(candidature: object) -> bool:
+    if not isinstance(candidature, dict):
+        return False
+    historique = candidature.get("historique")
+    return (
+        all(
+            isinstance(candidature.get(cle), str)
+            for cle in ("offre_titre", "offre_employeur", "offre_url")
+        )
+        and isinstance(historique, list)
+        and all(map(_evenement_valide, historique))
+    )
+
+
+def _entrees_valides(nom: str, contenu: dict[str, object]) -> bool:
+    """Vrai si chaque entrée a la forme que les écrans attendent."""
+    if nom == candidatures.CHEMIN_CANDIDATURES.name:
+        return all(map(_candidature_valide, contenu.values()))
+    if nom == profils.CHEMIN_PROFILS.name:
+        return all(isinstance(profil, dict) for profil in contenu.values())
+    return True
+
+
 def _verifier(archive: zipfile.ZipFile) -> None:
     """Refuse tout ce qui n'est pas une sauvegarde de Tamponné intacte.
 
@@ -146,7 +175,7 @@ def _verifier(archive: zipfile.ZipFile) -> None:
             contenu = json.loads(archive.read(nom))
         except ValueError:
             raise ErreurSauvegarde("Cette sauvegarde est endommagée.") from None
-        if not isinstance(contenu, dict):
+        if not isinstance(contenu, dict) or not _entrees_valides(nom, contenu):
             raise ErreurSauvegarde("Cette sauvegarde est endommagée.")
 
 

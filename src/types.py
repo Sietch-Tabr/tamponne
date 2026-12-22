@@ -7,7 +7,7 @@ Organisations = dict[str, dict[str, int]]
 
 
 class Offre(TypedDict):
-    """Offre d'emploi extraite du HTML de choisirleservicepublic.gouv.fr.
+    """Offre d'emploi extraite de l'une des sources.
 
     Attributes:
         titre: Intitulé du poste.
@@ -18,9 +18,9 @@ class Offre(TypedDict):
         localisation: Lieu d'affectation du poste.
         versant: Versant de la fonction publique (FPE, FPH, FPT).
         date: Date de mise en ligne telle qu'affichée sur le site.
-        source: Origine réelle de l'offre, déduite du préfixe de
-            référence (ex. « MEF » pour Bercy/Passerelles, « MINT »
-            pour l'Intérieur) — chaîne vide si native au site.
+        source: Origine de l'offre (site ou employeur agrégé, ex.
+            « Ministère de l'Intérieur »), chaîne vide si native à
+            choisirleservicepublic.
     """
 
     titre: str
@@ -254,10 +254,10 @@ class InfoMaj(TypedDict, closed=True):
     """Publication GitHub plus récente que la version locale.
 
     Attributes:
-        version: Numéro de version cible (``tag_name``, préfixe ``v`` ôté).
-        notes: Notes de version (``body`` de la publication).
-        url_zip: URL de l'archive source (``zipball_url``).
-        url_publication: Page web de la publication (``html_url``).
+        version: Numéro de version cible (tag de la publication, ``v`` ôté).
+        notes: Notes de version tirées du flux Atom des publications.
+        url_zip: URL de l'archive source du tag.
+        url_publication: Page web de la publication.
     """
 
     version: str

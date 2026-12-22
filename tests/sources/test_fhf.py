@@ -41,7 +41,9 @@ def test_extraire_offres_carte_minimale() -> None:
     assert offre["source"] == SOURCE_LABEL
 
 
-def test_extraire_offres_ville_avec_parenthese_imbriquee_retourne_ville_et_departement() -> None:
+def test_extraire_offres_ville_avec_parenthese_imbriquee_retourne_ville_et_departement() -> (
+    None
+):
     html = _CARTE_MINIMALE.replace(
         "Centre hospitalier  (Carcassonne)",
         "Hôpital de Reignier- Section EHPAD (REIGNIER (74))",

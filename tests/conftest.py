@@ -12,7 +12,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest  # noqa: E402
 
 from src import lanceur, maj
-from src.donnees import cache, candidatures, parametres_affichage, profils
+from src.donnees import (
+    cache,
+    candidatures,
+    parametres_affichage,
+    parametres_sources,
+    profils,
+)
 from src.gui import travailleurs
 from src.recherche import export
 from src.systeme import raccourci
@@ -47,6 +53,14 @@ def _rediriger_affichage_vers_tmp(
     monkeypatch.setattr(
         parametres_affichage, "CHEMIN_AFFICHAGE", tmp_path / "affichage.json"
     )
+
+
+@pytest.fixture(autouse=True)
+def _rediriger_sources_vers_tmp(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cocher une source l'enregistre : jamais le vrai data/sources.json."""
+    monkeypatch.setattr(parametres_sources, "CHEMIN_SOURCES", tmp_path / "sources.json")
 
 
 @pytest.fixture(autouse=True)

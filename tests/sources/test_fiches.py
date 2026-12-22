@@ -5,6 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from src.sources import reseau
 from src.sources import fiches
 from src.sources.fiches import lire_fiches
 from src.types import FicheFiltrage
@@ -37,7 +38,7 @@ class _Cache:
 
 @pytest.fixture(autouse=True)
 def _sans_attente(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(fiches.time, "sleep", Mock(return_value=None))
+    monkeypatch.setattr(reseau, "patienter", Mock(return_value=None))
 
 
 def test_lire_fiches_lit_en_parallele_et_memorise() -> None:
