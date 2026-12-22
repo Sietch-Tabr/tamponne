@@ -3,6 +3,7 @@
 import contextlib
 import json
 import os
+import shutil
 import tempfile
 import time
 from pathlib import Path
@@ -24,6 +25,13 @@ def _remplacer(source: str, destination: Path) -> None:
             if essai == ESSAIS_REMPLACEMENT - 1:
                 raise
             time.sleep(DELAI_REMPLACEMENT * 2**essai)
+
+
+def conserver_illisible(chemin: Path) -> None:
+    """Copie un fichier de données illisible en `<nom>.corrompu`, avant que
+    la prochaine écriture ne l'écrase. Ne lève jamais d'exception."""
+    with contextlib.suppress(OSError):
+        shutil.copyfile(chemin, chemin.with_name(chemin.name + ".corrompu"))
 
 
 def ecriture_atomique(chemin: Path, donnees: dict[str, Any]) -> None:

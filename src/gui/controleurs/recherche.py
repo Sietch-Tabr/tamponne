@@ -236,6 +236,9 @@ class ControleurRecherche(QObject):
     def _lire_peut_filtrer_nouvelles(self) -> bool:
         return 0 < self._nb_nouvelles < self._modele.rowCount()
 
+    def _lire_filtre_nouvelles(self) -> bool:
+        return self._proxy.nouvelles_seulement_actif()
+
     def _lire_ligne_selectionnee(self) -> int:
         return self._ligne_selectionnee
 
@@ -280,6 +283,7 @@ class ControleurRecherche(QObject):
     peut_filtrer_nouvelles = Property(
         bool, _lire_peut_filtrer_nouvelles, notify=etat_change
     )
+    filtre_nouvelles = Property(bool, _lire_filtre_nouvelles, notify=etat_change)
     ligne_selectionnee = Property(
         int, _lire_ligne_selectionnee, notify=selection_change
     )
@@ -875,6 +879,13 @@ class ControleurRecherche(QObject):
         """Ouvre un lien https (Postuler, Consulter en ligne)."""
         if url.startswith("https://"):
             QDesktopServices.openUrl(QUrl(url))
+
+    @Slot(result=bool)
+    def selection_deja_suivie(self) -> bool:
+        """Vrai si l'offre sélectionnée a déjà un dossier : la suivre de
+        nouveau effacerait son historique, à confirmer."""
+        offre = self._offre_selectionnee()
+        return offre is not None and offre["reference"] in charger_candidatures()
 
     @Slot()
     def tamponner_pour_suivi(self) -> None:

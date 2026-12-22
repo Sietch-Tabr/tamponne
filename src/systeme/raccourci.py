@@ -71,7 +71,7 @@ def _lire_preference() -> dict[str, object]:
     """Contenu de `raccourci.json`, vide s'il est absent ou illisible."""
     try:
         donnees = json.loads(CHEMIN_PREFERENCE.read_text(encoding="utf-8"))
-    except json.JSONDecodeError, OSError:
+    except ValueError, OSError:
         return {}
     return donnees if isinstance(donnees, dict) else {}
 

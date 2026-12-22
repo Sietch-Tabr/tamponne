@@ -59,7 +59,9 @@ CRITERES_IGNORES: Final[Mapping[str, tuple[str, ...]]] = {
         "experience",
         "management",
         "teletravail",
+        "types_poste",
     ),
+    "passerellesmef": ("types_poste",),
 }
 
 _LIBELLES_CRITERES: Final[Mapping[str, str]] = {
@@ -69,6 +71,7 @@ _LIBELLES_CRITERES: Final[Mapping[str, str]] = {
     "experience": "l'expérience",
     "management": "le management",
     "teletravail": "le télétravail",
+    "types_poste": "le type de poste",
 }
 
 _SOURCES_AVEC_DATE: Final = frozenset({"choisirleservicepublic"})
@@ -82,7 +85,8 @@ def criteres_ignores(cle: str, filtres: FiltresRecherche) -> list[str]:
     return [
         _LIBELLES_CRITERES[critere]
         for critere in CRITERES_IGNORES.get(cle, ())
-        if filtres.get(critere)
+        # « Tous » ne restreint rien : rien n'est alors ignoré.
+        if filtres.get(critere) not in (None, "", False, [], "__tous__")
     ]
 
 

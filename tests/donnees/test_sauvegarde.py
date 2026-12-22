@@ -215,3 +215,20 @@ def test_importer_donnees_avec_ancien_dossier_d_archives_perime_remplace_les_pdf
 
     assert [f.name for f in dossier.glob("*.pdf")] == ["NOUVEAU_2.pdf"]
     assert not perime.exists()
+
+
+@pytest.mark.parametrize(
+    ("nom", "contenu"),
+    [
+        ("candidatures.json", '{"R1": {}}'),
+        ("candidatures.json", '{"R1": []}'),
+        ("profils.json", '{"a": 1}'),
+    ],
+    ids=["dossier-vide", "dossier-liste", "demande-non-objet"],
+)
+def test_importer_donnees_entree_mal_formee_refuse_la_sauvegarde(
+    tmp_path: Path, nom: str, contenu: str
+) -> None:
+    source = _zip(tmp_path / "mal.zip", {"manifeste.json": MANIFESTE, nom: contenu})
+    with pytest.raises(ErreurSauvegarde, match="endommagée"):
+        importer_donnees(source)

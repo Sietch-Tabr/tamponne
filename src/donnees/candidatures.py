@@ -27,7 +27,7 @@ from src.sources.choisirleservicepublic.extraction import (
 )
 from src.sources.detail import recuperer_detail_offre
 from src.types import Candidature, DetailOffre, EvenementCandidature, Offre
-from src.utils import ecriture_atomique
+from src.utils import conserver_illisible, ecriture_atomique
 
 journal = logging.getLogger(__name__)
 
@@ -111,9 +111,10 @@ def charger_candidatures() -> dict[str, Candidature]:
         return {}
     try:
         donnees = json.loads(CHEMIN_CANDIDATURES.read_text(encoding="utf-8"))
-    except json.JSONDecodeError, OSError:
+    except ValueError, OSError:
         donnees = None
     if not isinstance(donnees, dict):
+        conserver_illisible(CHEMIN_CANDIDATURES)
         journal.warning(
             "%s illisible ou corrompu, aucune candidature chargée.",
             CHEMIN_CANDIDATURES.name,
@@ -146,7 +147,8 @@ def ajouter_candidature(
     Écrase une candidature existante pour la même référence (pas de
     fusion) : recandidater à une offre déjà suivie repart d'un
     historique propre, intentionnellement — un doute sur l'état
-    précédent vaut mieux qu'un historique mélangé.
+    précédent vaut mieux qu'un historique mélangé. L'interface demande
+    confirmation avant d'appeler sur une offre déjà suivie.
 
     Args:
         offre_source: Source de l'offre (colonne Source du registre).
@@ -267,7 +269,10 @@ def supprimer_candidature(reference: str) -> None:
     candidatures = charger_candidatures()
     candidatures.pop(reference, None)
     sauvegarder_candidatures(candidatures)
-    chemin_archive_pdf(reference).unlink(missing_ok=True)
+    try:
+        chemin_archive_pdf(reference).unlink(missing_ok=True)
+    except OSError as erreur:
+        journal.warning("Archive PDF non supprimée\u00a0: %s", erreur)
 
 
 def source_candidature(candidature: Candidature) -> str:

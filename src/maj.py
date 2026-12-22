@@ -262,7 +262,7 @@ def lire_maj_disponible() -> InfoMaj | None:
         return None
     try:
         donnees = json.loads(CHEMIN_MARQUEUR.read_text(encoding="utf-8"))
-    except json.JSONDecodeError, OSError:
+    except ValueError, OSError:
         return None
     if not isinstance(donnees, dict) or not all(
         isinstance(donnees.get(cle, ""), str) for cle in _CLES_INFO_MAJ
@@ -287,9 +287,12 @@ def lire_echec() -> EchecMaj | None:
     if not CHEMIN_ECHEC.exists():
         return None
     try:
-        return json.loads(CHEMIN_ECHEC.read_text(encoding="utf-8"))
-    except json.JSONDecodeError, OSError:
+        echec = json.loads(CHEMIN_ECHEC.read_text(encoding="utf-8"))
+    except ValueError, OSError:
         return None
+    if not isinstance(echec, dict) or not {"version", "motif"} <= echec.keys():
+        return None
+    return cast(EchecMaj, echec)
 
 
 def enregistrer_echec(version: str, motif: str) -> None:

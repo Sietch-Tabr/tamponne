@@ -31,7 +31,7 @@ def charger_mode_theme() -> ModeTheme:
         return MODE_THEME_DEFAUT
     try:
         donnees = json.loads(CHEMIN_AFFICHAGE.read_text(encoding="utf-8"))
-    except json.JSONDecodeError, OSError:
+    except ValueError, OSError:
         journal.warning(
             "%s illisible ou corrompu, thème automatique utilisé.",
             CHEMIN_AFFICHAGE.name,
@@ -47,7 +47,7 @@ def _lire_preferences() -> dict[str, object]:
         return {}
     try:
         donnees = json.loads(CHEMIN_AFFICHAGE.read_text(encoding="utf-8"))
-    except json.JSONDecodeError, OSError:
+    except ValueError, OSError:
         return {}
     return donnees if isinstance(donnees, dict) else {}
 
