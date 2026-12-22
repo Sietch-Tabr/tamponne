@@ -35,11 +35,14 @@ import signal
 import subprocess
 import sys
 import time
+import tomllib
 from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import BinaryIO, TextIO
+from urllib.parse import urlsplit
 
 from src import maj
 from src.maj import CHEMIN_RACINE
@@ -93,6 +96,27 @@ MOTIF_SYNCHRONISATION = "Python ou ses composants n'ont pas pu être télécharg
 MOTIF_DEMARRAGE = "la nouvelle version ne démarrait pas"
 MOTIF_TELECHARGEMENT = "elle n'a pas pu être téléchargée"
 MOTIF_INSTALLATION = "ses fichiers n'ont pas pu être installés"
+MOTIF_MAJ_UV = "la mise à jour de uv, qui télécharge Python, a échoué"
+MOTIF_RESEAU = "la connexion à internet (ou le proxy) a échoué"
+MOTIF_MAJ_UV_RESEAU = f"{MOTIF_MAJ_UV}, faute de connexion (ou à cause du proxy)"
+MOTIF_PYTHON = "la version de Python demandée est introuvable"
+MOTIF_DISQUE = "le disque est plein"
+MOTIF_ACCES = "un fichier est bloqué (droits d'accès ou antivirus)"
+MODELE_RESEAU = (
+    r"failed to (fetch|download)|error sending request|dns error|proxy|"
+    r"certificate|timed out|connection"
+)
+CAUSES = (
+    (r"no space left|os error 112\b", MOTIF_DISQUE),
+    (MODELE_RESEAU, MOTIF_RESEAU),
+    (r"access is denied|permission denied|os error (5|32)\b", MOTIF_ACCES),
+    (r"no interpreter found", MOTIF_PYTHON),
+)
+"""Causes reconnues dans l'erreur de uv, de la plus précise à la plus large."""
+LIGNES_ERREUR = 5
+LONGUEUR_ERREUR = 600
+VARIABLES_PROXY = ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy")
+VARIABLES_UV = ("UV_PYTHON_DOWNLOADS", "UV_PYTHON_PREFERENCE")
 LONGUEUR_DETAIL = 300
 """Au-delà, la dernière erreur est tronquée dans la boîte de dialogue (le
 journal garde tout)."""
@@ -212,15 +236,35 @@ def retirer_marque_du_web(racine: Path = CHEMIN_RACINE) -> int:
     return debloques
 
 
-def anonymiser(texte: str) -> str:
-    """`texte` sans le chemin du dossier personnel, remplacé par `~` : le
-    journal est joint aux signalements publics, le nom de la session n'a
-    pas à y figurer."""
+def _sans_dossier_personnel(texte: str) -> str:
+    """`texte` où le chemin du dossier personnel est remplacé par `~`."""
     personnel = Path.home()
     # Windows ne distingue pas les majuscules dans un chemin.
     casse = re.IGNORECASE if sys.platform == "win32" else 0
     for forme in {str(personnel), personnel.as_posix()}:
         texte = re.sub(re.escape(forme), "~", texte, flags=casse)
+    return texte
+
+
+def _adresses_proxy() -> list[tuple[str, str]]:
+    """Protocole et `hôte:port` des proxys de l'environnement, sans leurs
+    identifiants."""
+    adresses: list[tuple[str, str]] = []
+    for variable in VARIABLES_PROXY:
+        valeur = os.environ.get(variable, "")
+        parties = urlsplit(valeur if "://" in valeur else f"//{valeur}")
+        adresse = (parties.scheme or "http", parties.netloc.rsplit("@", 1)[-1])
+        if adresse[1] and adresse not in adresses:
+            adresses.append(adresse)
+    return adresses
+
+
+def anonymiser(texte: str) -> str:
+    """`texte` sans dossier personnel, identifiants dans une adresse ni
+    adresse du proxy : le journal est joint aux signalements publics."""
+    texte = re.sub(r"://[^/@\s]+@", "://***@", _sans_dossier_personnel(texte))
+    for _, hote in _adresses_proxy():
+        texte = texte.replace(hote, "proxy-masqué")
     return texte
 
 
@@ -508,26 +552,185 @@ def _mettre_a_jour_uv(executer: Executer, uv: str) -> bool:
     return sys.platform == "win32" and executer(INSTALLEUR_UV_WINDOWS) == 0
 
 
-def synchroniser(executer: Executer) -> bool:
-    """`uv sync`, retenté une fois après mise à jour de uv : un uv trop
-    ancien ne connaît pas les dernières versions de Python
+@dataclass
+class Rapport:
+    """Diagnostic d'une synchronisation en échec : sa cause, et les lignes du
+    « Détail » montré à l'utilisateur."""
+
+    motif: str = MOTIF_SYNCHRONISATION
+    lignes: list[str] = field(default_factory=list)
+
+
+def version_uv(uv: str) -> str:
+    """Numéro de version du programme `uv`, ou « inconnue »."""
+    drapeaux = 0
+    if sys.platform == "win32":
+        drapeaux = subprocess.CREATE_NO_WINDOW
+    try:
+        sortie = subprocess.run(
+            [uv, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            creationflags=drapeaux,
+        ).stdout.split()
+    except OSError, subprocess.SubprocessError:
+        return "inconnue"
+    return sortie[1] if len(sortie) > 1 else "inconnue"
+
+
+def recenser_uv() -> list[str]:
+    """Tous les `uv` du PATH, dans l'ordre : plusieurs installations
+    expliquent qu'une mise à jour reste sans effet."""
+    trouves: list[str] = []
+    for dossier in os.environ.get("PATH", "").split(os.pathsep):
+        uv = shutil.which("uv", path=dossier) if dossier else None
+        if uv is not None and uv not in trouves:
+            trouves.append(uv)
+    return trouves
+
+
+def _taille_journal() -> int:
+    try:
+        return CHEMIN_JOURNAL.stat().st_size
+    except OSError:
+        return 0
+
+
+def _lire_journal(debut: int) -> str:
+    """Ce qui a été écrit dans le journal à partir de l'octet `debut`."""
+    try:
+        with CHEMIN_JOURNAL.open("rb") as journal:
+            journal.seek(debut)
+            return journal.read().decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def extraire_erreur(sortie: str) -> str:
+    """L'erreur d'une sortie de commande avec ses causes (`Caused by:`), sans
+    les lignes de mise au point ; à défaut, sa dernière ligne."""
+    lignes = [
+        ligne.strip()
+        for ligne in sortie.splitlines()
+        if ligne.strip() and not ligne.lstrip().startswith(("$ ", "DEBUG", "TRACE"))
+    ]
+    debut = next(
+        (i for i, ligne in enumerate(lignes) if MOTIF_ERREUR.match(ligne)),
+        max(len(lignes) - 1, 0),
+    )
+    return "\n".join(lignes[debut : debut + LIGNES_ERREUR])[:LONGUEUR_ERREUR]
+
+
+def _nom_etape(commande: Sequence[str]) -> str:
+    if commande[0] == "powershell":
+        return "installeur astral.sh"
+    return " ".join(["uv", *commande[1:]])
+
+
+def _python_demande() -> str:
+    try:
+        texte = maj.CHEMIN_PYPROJECT.read_text(encoding="utf-8")
+        return str(tomllib.loads(texte)["project"]["requires-python"])
+    except OSError, ValueError, KeyError:
+        return "inconnu"
+
+
+def _rediger_rapport(
+    rapport: Rapport,
+    uv: str,
+    uv_a_jour: bool,
+    echecs: list[str],
+    erreur_maj: str,
+    erreur: str,
+) -> None:
+    """Remplit `rapport` : cause reconnue et détail technique."""
+    cause = next(
+        (motif for modele, motif in CAUSES if re.search(modele, erreur, re.I)),
+        None,
+    )
+    if not uv_a_jour and cause in (None, MOTIF_PYTHON):
+        cause = MOTIF_MAJ_UV
+    if cause == MOTIF_MAJ_UV and re.search(MODELE_RESEAU, erreur_maj, re.I):
+        cause = MOTIF_MAJ_UV_RESEAU
+    rapport.motif = cause or MOTIF_SYNCHRONISATION
+    autres = [
+        f"{autre} ({version_uv(autre)})" for autre in recenser_uv() if autre != uv
+    ]
+    proxys = [f"{protocole}://{hote}" for protocole, hote in _adresses_proxy()]
+    lignes = [
+        f"Étapes en échec\u00a0: {', '.join(echecs)}",
+        f"uv utilisé\u00a0: {uv} (version {version_uv(uv)})",
+        f"Autres uv trouvés\u00a0: {', '.join(autres)}" if autres else "",
+        f"Python demandé\u00a0: {_python_demande()}",
+        f"Proxy\u00a0: {', '.join(dict.fromkeys(proxys)) or 'aucun'}",
+        *(
+            f"{nom}\u00a0: {os.environ[nom]}"
+            for nom in VARIABLES_UV
+            if nom in os.environ
+        ),
+        f"Mise à jour de uv\u00a0: {erreur_maj}" if erreur_maj else "",
+        f"Erreur\u00a0: {erreur}" if erreur else "",
+        f"Journal complet\u00a0: {JOURNAL_AFFICHE}",
+    ]
+    rapport.lignes = [_sans_dossier_personnel(ligne) for ligne in lignes if ligne]
+
+
+def synchroniser(executer: Executer, rapport: Rapport | None = None) -> bool:
+    """`uv sync`, retenté en mode détaillé après mise à jour de uv : un uv
+    trop ancien ne connaît pas les dernières versions de Python
     (`required-version` de `pyproject.toml`). La progression reste visible
     (`console_visible`) : le téléchargement peut prendre plusieurs minutes.
+
+    Args:
+        executer: Lance une commande et renvoie son code de sortie.
+        rapport: Rempli avec la cause et le détail en cas d'échec.
 
     Returns:
         Vrai si l'environnement est à jour.
     """
     uv = shutil.which("uv")
     if uv is None:
+        if rapport is not None:
+            rapport.motif = MOTIF_MAJ_UV
+            rapport.lignes = ["uv est introuvable sur ce poste."]
         return False
+    echecs: list[str] = []
+
+    def suivre(commande: Sequence[str]) -> int:
+        code = executer(commande)
+        if code != 0:
+            echecs.append(f"{_nom_etape(commande)} (code {code})")
+        return code
+
     with console_visible(TITRE_SYNCHRONISATION):
-        if executer([uv, "sync"]) == 0:
+        if suivre([uv, "sync"]) == 0:
             return True
         annoncer(TITRE_MAJ_UV)
-        return _mettre_a_jour_uv(executer, uv) and executer([uv, "sync"]) == 0
+        debut_maj = _taille_journal()
+        uv_a_jour = _mettre_a_jour_uv(suivre, uv)
+        erreur_maj = "" if uv_a_jour else extraire_erreur(_lire_journal(debut_maj))
+        # L'installeur peut poser un second uv, ailleurs que l'ancien : le PATH
+        # dit lequel prendre.
+        uv = shutil.which("uv") or uv
+        debut = _taille_journal()
+        if suivre([uv, "sync", "-v"]) == 0:
+            return True
+    if rapport is not None:
+        erreur = extraire_erreur(_lire_journal(debut))
+        _rediger_rapport(rapport, uv, uv_a_jour, echecs, erreur_maj, erreur)
+    return False
 
 
-def _annuler_maj(executer: Executer, motif: str, version: str) -> bool:
+def _avec_rapport(message: str, rapport: Rapport) -> str:
+    if not rapport.lignes:
+        return avec_detail(message)
+    return "\n".join([message, "", "Détail", *rapport.lignes])
+
+
+def _annuler_maj(
+    executer: Executer, motif: str, version: str, rapport: Rapport | None = None
+) -> bool:
     """Revient à la version sauvegardée avant la mise à jour, mémorise
     l'échec de `version` (pas de nouvel essai automatique) et resynchronise.
 
@@ -535,17 +738,20 @@ def _annuler_maj(executer: Executer, motif: str, version: str) -> bool:
         Faux si l'ancienne version n'a pas pu être remise en état : il faut
         alors relancer depuis le script.
     """
+    rapport = rapport or Rapport()
     if not maj.restaurer_version_precedente():
-        signaler(avec_detail(MESSAGE_RELANCER))
+        signaler(_avec_rapport(MESSAGE_RELANCER, rapport))
         return False
     # Sans cela, un marqueur resté après une installation interrompue
     # relancerait la même mise à jour à chaque démarrage.
     maj.effacer_maj_disponible()
     maj.enregistrer_echec(version, motif)
-    if not synchroniser(executer):
-        signaler(avec_detail(MESSAGE_RELANCER))
+    retour = Rapport()
+    if not synchroniser(executer, retour):
+        signaler(_avec_rapport(MESSAGE_RELANCER, retour))
         return False
-    signaler(avec_detail(message_maj_annulee(version, motif, maj.version_locale())))
+    message = message_maj_annulee(version, motif, maj.version_locale())
+    signaler(_avec_rapport(message, rapport))
     return True
 
 
@@ -571,9 +777,10 @@ def _appliquer_maj_en_attente(executer: Executer) -> bool:
             avec_detail(message_maj_non_telechargee(version, maj.version_locale()))
         )
         return True
-    if synchroniser(executer):
+    rapport = Rapport()
+    if synchroniser(executer, rapport):
         return True
-    return _annuler_maj(executer, MOTIF_SYNCHRONISATION, version)
+    return _annuler_maj(executer, rapport.motif, version, rapport)
 
 
 def lancer(executer: Executer = _executer) -> int:

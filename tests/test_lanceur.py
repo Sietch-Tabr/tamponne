@@ -18,6 +18,7 @@ APPLICATION = [PYTHON, "-m", "src.gui.application"]
 APPLIQUER = [PYTHON, "-m", "src.maj", "--appliquer"]
 SYNC = ["/bin/uv", "sync"]
 MAJ_UV = ["/bin/uv", "self", "update"]
+SYNC_DETAILLE = [*SYNC, "-v"]
 
 
 def _role(commande: Sequence[str]) -> str:
@@ -115,7 +116,7 @@ def test_lancer_synchronisation_en_echec_met_uv_a_jour_puis_reessaie(
         {"maj": _installer_1_1, "app": maj.valider_maj},
     )
     assert lancer(executer) == 0
-    assert executer.commandes == [APPLIQUER, SYNC, MAJ_UV, SYNC, APPLICATION]
+    assert executer.commandes == [APPLIQUER, SYNC, MAJ_UV, SYNC_DETAILLE, APPLICATION]
     assert maj.lire_echec() is None
 
 
@@ -128,7 +129,14 @@ def test_lancer_synchronisation_impossible_revient_a_la_version_precedente(
         {"maj": _installer_1_1, "app": maj.valider_maj},
     )
     assert lancer(executer) == 0
-    assert executer.commandes == [APPLIQUER, SYNC, MAJ_UV, SYNC, SYNC, APPLICATION]
+    assert executer.commandes == [
+        APPLIQUER,
+        SYNC,
+        MAJ_UV,
+        SYNC_DETAILLE,
+        SYNC,
+        APPLICATION,
+    ]
     assert maj.version_locale() == "1.0.0"
     assert not maj.dossier_precedente().exists()
     assert maj.lire_echec() == {
@@ -605,3 +613,124 @@ def test_executer_commande_introuvable_rend_un_code_d_echec_et_le_journalise(
     assert "Impossible de lancer programme-qui-n-existe-pas" in (
         lanceur.CHEMIN_JOURNAL.read_text(encoding="utf-8")
     )
+
+
+@pytest.fixture
+def hors_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sans l'installeur de secours, propre à Windows."""
+    monkeypatch.setattr(lanceur.sys, "platform", "linux")
+
+
+def _uv_en_echec(sortie: str) -> Executeur:
+    """uv qui échoue en écrivant `sortie` dans le journal, comme `_executer`."""
+    return Executeur(
+        {"sync": [2, 2], "self": [1]}, {"sync": lambda: lanceur.noter(sortie)}
+    )
+
+
+@pytest.mark.usefixtures("marqueur", "hors_windows")
+@pytest.mark.parametrize(
+    ("sortie", "motif"),
+    [
+        ("error: No interpreter found for Python >=3.15", lanceur.MOTIF_MAJ_UV),
+        ("error: Failed to download\n  Caused by: timed out", lanceur.MOTIF_RESEAU),
+        ("error: There is no space left on device", lanceur.MOTIF_DISQUE),
+        ("error: Access is denied. (os error 5)", lanceur.MOTIF_ACCES),
+    ],
+)
+def test_synchroniser_en_echec_nomme_la_cause(sortie: str, motif: str) -> None:
+    rapport = lanceur.Rapport()
+    assert not lanceur.synchroniser(_uv_en_echec(sortie), rapport)
+    assert rapport.motif == motif
+
+
+@pytest.mark.usefixtures("marqueur", "hors_windows")
+def test_synchroniser_uv_a_jour_sans_python_nomme_python() -> None:
+    executer = Executeur(
+        {"sync": [2, 2], "self": [0]},
+        {"sync": lambda: lanceur.noter("error: No interpreter found")},
+    )
+    rapport = lanceur.Rapport()
+    assert not lanceur.synchroniser(executer, rapport)
+    assert rapport.motif == lanceur.MOTIF_PYTHON
+
+
+@pytest.mark.usefixtures("marqueur", "hors_windows")
+def test_synchroniser_en_echec_detaille_etapes_versions_et_proxy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("HTTPS_PROXY", "http://moi:secret@proxy.exemple:3128")
+    monkeypatch.setenv("UV_PYTHON_DOWNLOADS", "never")
+    monkeypatch.setattr(lanceur, "version_uv", Mock(return_value="0.13.2"))
+    monkeypatch.setattr(
+        lanceur, "recenser_uv", Mock(return_value=["/bin/uv", "/autre/uv"])
+    )
+    executer = _uv_en_echec("DEBUG bruit\nerror: échec\n  Caused by: refus")
+    rapport = lanceur.Rapport()
+    lanceur.synchroniser(executer, rapport)
+    detail = "\n".join(rapport.lignes)
+    assert "uv sync (code 2), uv self update (code 1), uv sync -v (code 2)" in detail
+    assert "/bin/uv (version 0.13.2)" in detail
+    assert "/autre/uv (0.13.2)" in detail
+    assert "Proxy\u00a0: http://proxy.exemple:3128" in detail
+    assert "UV_PYTHON_DOWNLOADS\u00a0: never" in detail
+    assert "Erreur\u00a0: error: échec\nCaused by: refus" in detail
+    assert "secret" not in detail and "DEBUG" not in detail
+
+
+@pytest.mark.usefixtures("marqueur", "hors_windows")
+def test_synchroniser_apres_installeur_reprend_le_nouveau_uv(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        lanceur.shutil, "which", Mock(side_effect=["/bin/uv", "/neuf/uv"])
+    )
+    commandes: list[list[str]] = []
+
+    def executer(commande: Sequence[str]) -> int:
+        commandes.append(list(commande))
+        return 0 if commande[0] == "/neuf/uv" or "self" in commande else 2
+
+    assert lanceur.synchroniser(executer)
+    assert commandes[-1] == ["/neuf/uv", "sync", "-v"]
+
+
+def test_synchroniser_sans_uv_le_dit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(lanceur.shutil, "which", Mock(return_value=None))
+    rapport = lanceur.Rapport()
+    assert not lanceur.synchroniser(Executeur({}), rapport)
+    assert rapport.lignes == ["uv est introuvable sur ce poste."]
+
+
+def test_anonymiser_masque_identifiants_et_adresse_du_proxy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("HTTPS_PROXY", "http://moi:secret@proxy.exemple:3128")
+    texte = lanceur.anonymiser("http://moi:secret@proxy.exemple:3128 refusé")
+    assert texte == "http://***@proxy-masqué refusé"
+
+
+def test_recenser_uv_parcourt_le_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setattr(lanceur.shutil, "which", Mock(return_value="/x/uv"))
+    assert lanceur.recenser_uv() == ["/x/uv"]
+
+
+def test_version_uv_introuvable_reste_inconnue(tmp_path: Path) -> None:
+    assert lanceur.version_uv(str(tmp_path / "uv")) == "inconnue"
+
+
+@pytest.mark.usefixtures("marqueur", "hors_windows")
+def test_synchroniser_maj_uv_sans_reseau_nomme_le_proxy() -> None:
+    executer = Executeur(
+        {"sync": [2, 2], "self": [2]},
+        {
+            "self": lambda: lanceur.noter("error: error sending request"),
+            "sync": lambda: lanceur.noter("error: No interpreter found"),
+        },
+    )
+    rapport = lanceur.Rapport()
+    assert not lanceur.synchroniser(executer, rapport)
+    assert rapport.motif == lanceur.MOTIF_MAJ_UV_RESEAU

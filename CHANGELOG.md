@@ -4,6 +4,19 @@ Toutes les évolutions notables de Tamponné, de la plus récente à la plus
 ancienne. Le détail de chaque version est aussi publié sur la page
 [Releases](https://github.com/Sietch-Tabr/tamponne/releases) du dépôt.
 
+## [1.7.15] — 2026-12-22
+
+### Corrections
+
+- La mise à jour n'est plus bloquée sur les postes dont uv ne sait pas télécharger Python 3.15.3 : Python 3.15 suffit de nouveau
+- Quand l'installeur ajoute un second uv, c'est bien lui qui est utilisé pour le nouvel essai
+
+### Diagnostic
+
+- Un échec de mise à jour nomme sa cause (mise à jour de uv, connexion ou proxy, Python introuvable, disque plein, fichier bloqué)
+- Le « Détail » donne les étapes en échec, les uv présents et leur version, le Python demandé, le proxy et l'erreur complète
+- Le journal garde le second essai en mode détaillé, sans identifiants ni adresse du proxy
+
 ## [1.7.14] — 2026-12-22
 
 ### Sécurité
