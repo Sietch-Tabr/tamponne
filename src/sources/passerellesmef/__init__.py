@@ -8,12 +8,12 @@ la fiche de chaque offre (voir `filtrage`).
 
 import logging
 import threading
-import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import cast
 
 
+from src.sources import reseau
 from src.filtres import libelle_lieu, lieu_correspond, numero_departement_texte
 from src.sources.base import CacheFiches
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
@@ -210,7 +210,7 @@ class PasserellesMef:
         lues = [1]
 
         def _page(numero: int) -> list[Offre]:
-            time.sleep(_DELAI_COURTOISIE)
+            reseau.patienter(_DELAI_COURTOISIE)
             offres_page = extraire_offres(
                 obtenir_page_recherche(session, url_page(numero)).get("html", "")
             )

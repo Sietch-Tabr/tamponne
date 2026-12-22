@@ -112,6 +112,10 @@ class ProxyOffres(QSortFilterProxyModel):
         self.setFilterKeyColumn(-1)
         self.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
 
+    def nouvelles_seulement_actif(self) -> bool:
+        """Vrai si seules les offres nouvelles sont affichées."""
+        return self._nouvelles_seulement
+
     def definir_nouvelles_seulement(self, actif: bool) -> None:
         """Restreint (ou non) l'affichage aux seules offres nouvelles."""
         self.beginFilterChange()

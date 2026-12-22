@@ -2,6 +2,7 @@
 (aucun appel réseau) : formulaire, recherche en QThread, registre,
 classement en profil, mode édition et actions sur une offre."""
 
+import time
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
@@ -21,6 +22,7 @@ from src.gui.controleurs.recherche import ControleurRecherche
 from src.gui.modeles.offres import ProxyOffres
 from src.sources.choisirleservicepublic import ChoisirLeServicePublic
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
+from src.sources import reseau
 from src.sources.emploiterritorial import EmploiTerritorial
 from src.types import FiltresRecherche, Offre
 from tests.doubles import Appel, Resultat, SourceFactice
@@ -736,3 +738,22 @@ def test_consulter_signale_une_offre_deja_suivie(
     with qtbot.waitSignal(controleur.detail_pret, timeout=5000):
         controleur.consulter()
     assert fiches[-1]["dejaSuivie"] is True
+
+
+@pytest.mark.usefixtures("qapp")
+def test_arreter_pendant_une_recherche_interrompt_les_attentes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def longue(*_: object, **__: object) -> None:
+        reseau.patienter(30)
+        raise travailleurs.RechercheImpossible("interrompue")
+
+    monkeypatch.setattr(travailleurs, "rechercher_toutes_sources", longue)
+    controleur = ControleurRecherche({})
+    controleur.lancer()
+
+    debut = time.monotonic()
+    controleur.arreter()
+
+    assert time.monotonic() - debut < 5
+    assert not reseau._arret.is_set()

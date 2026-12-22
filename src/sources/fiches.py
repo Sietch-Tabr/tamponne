@@ -1,10 +1,10 @@
 """Lecture des fiches d'offres pour filtrer les résultats d'un site qui ne
 sait pas le faire : en parallèle, et sans relire une fiche déjà connue."""
 
-import time
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 
+from src.sources import reseau
 from src.sources.base import CacheFiches
 from src.types import FicheFiltrage
 
@@ -35,7 +35,7 @@ def lire_fiches(
             a_lire.append(url)
 
     def _lire(url: str) -> tuple[str, FicheFiltrage | None]:
-        time.sleep(DELAI_COURTOISIE)
+        reseau.patienter(DELAI_COURTOISIE)
         fiche = lire(url)
         if fiche is not None and cache is not None:
             cache.ecrire(url, fiche)

@@ -11,12 +11,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QObject, Signal
 
-from src.maj import (
-    VerificationImpossible,
-    ecrire_maj_disponible,
-    maj_en_echec,
-    verifier_derniere_publication,
-)
+from src.maj import VerificationImpossible, verifier_derniere_publication
 from src.recherche.orchestration import RechercheImpossible, rechercher_toutes_sources
 from src.sources.detail import verifier_disponibilite
 from src.types import Candidature, FiltresRecherche, Organisations
@@ -137,12 +132,8 @@ class VerificateurMiseAJour(QObject):
     détail technique de l'erreur."""
 
     def executer(self) -> None:
-        """Slot à connecter à `QThread.started`. Pose le marqueur de mise
-        à jour disponible si une publication plus récente est trouvée —
-        c'est ce marqueur qui déclenche l'application automatique au
-        prochain lancement (`src.lanceur`), indépendamment
-        d'un clic utilisateur. Pas pour une version déjà annulée par le
-        lanceur : seul « Installer et redémarrer » la retente."""
+        """Slot à connecter à `QThread.started`. Annonce seulement : le
+        marqueur que `src.lanceur` applique n'est posé que sur un clic."""
         try:
             info = verifier_derniere_publication()
         except VerificationImpossible as erreur:
@@ -153,12 +144,6 @@ class VerificateurMiseAJour(QObject):
             journal.exception("Vérification de mise à jour : erreur inattendue")
             self.echec.emit("", MESSAGE_INATTENDU)
             return
-        if info is not None and not maj_en_echec(info["version"]):
-            try:
-                ecrire_maj_disponible(info)
-            except OSError as erreur:
-                # La publication reste annoncée à l'utilisateur, qui peut l'installer.
-                journal.warning("Marqueur de mise à jour non écrit\u00a0: %s", erreur)
         self.resultat.emit(info)
 
 

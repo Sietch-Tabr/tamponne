@@ -59,7 +59,9 @@ CRITERES_IGNORES: Final[Mapping[str, tuple[str, ...]]] = {
         "experience",
         "management",
         "teletravail",
+        "types_poste",
     ),
+    "passerellesmef": ("types_poste",),
 }
 
 _LIBELLES_CRITERES: Final[Mapping[str, str]] = {
@@ -69,6 +71,7 @@ _LIBELLES_CRITERES: Final[Mapping[str, str]] = {
     "experience": "l'expérience",
     "management": "le management",
     "teletravail": "le télétravail",
+    "types_poste": "le type de poste",
 }
 
 _SOURCES_AVEC_DATE: Final = frozenset({"choisirleservicepublic"})
@@ -82,7 +85,8 @@ def criteres_ignores(cle: str, filtres: FiltresRecherche) -> list[str]:
     return [
         _LIBELLES_CRITERES[critere]
         for critere in CRITERES_IGNORES.get(cle, ())
-        if filtres.get(critere)
+        # « Tous » ne restreint rien : rien n'est alors ignoré.
+        if filtres.get(critere) not in (None, "", False, [], "__tous__")
     ]
 
 
@@ -327,6 +331,14 @@ def rechercher_toutes_sources(
     )
 
 
+def _avec_reference(offre: Offre) -> Offre:
+    """Donne à une offre sans référence la fin de son URL : la référence
+    sert de clé aux dossiers de suivi et aux offres vues."""
+    if offre["reference"]:
+        return offre
+    return {**offre, "reference": offre["url"].rstrip("/").rsplit("/", 1)[-1]}
+
+
 def post_traiter_resultats(
     offres: list[Offre],
     grades: list[str],
@@ -349,6 +361,7 @@ def post_traiter_resultats(
     else:
         offres_filtrees, nb_exclus = filtrer_grades_superieurs(offres)
     offres_filtrees = filtrer_par_grades(offres_filtrees, grades)
+    offres_filtrees = [_avec_reference(offre) for offre in offres_filtrees]
 
     nouvelles: set[str] = set()
     if nom_profil:

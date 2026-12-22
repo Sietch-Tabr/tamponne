@@ -728,3 +728,38 @@ def test_date_de_lancement_non_enregistree_ne_fait_pas_echouer_le_traitement(
     resultat = post_traiter_resultats([_offre("O1")], [], False, "fiche")
     assert [o["reference"] for o in resultat["offres"]] == ["O1"]
     assert resultat["nouvelles"] == {"O1"}
+
+
+@pytest.mark.parametrize(
+    ("types_poste", "attendu"),
+    [(["titulaire"], ["le type de poste"]), ("__tous__", []), (None, [])],
+    ids=["choisi", "tous", "defaut"],
+)
+def test_criteres_ignores_signale_un_type_de_poste_choisi(
+    types_poste: list[str] | str | None, attendu: list[str]
+) -> None:
+    for cle in ("fhf", "passerellesmef"):
+        assert (
+            orchestration.criteres_ignores(cle, {"types_poste": types_poste}) == attendu
+        )
+
+
+def test_post_traiter_resultats_distingue_les_offres_sans_reference() -> None:
+    offres: list[Offre] = [
+        {
+            "titre": "Poste",
+            "url": f"https://exemple.test/offre-{numero}/",
+            "reference": "",
+            "domaine": "",
+            "employeur": "",
+            "localisation": "",
+            "versant": "",
+            "date": "",
+            "source": "",
+        }
+        for numero in (1, 2)
+    ]
+
+    resultat = orchestration.post_traiter_resultats(offres, [], True, None)
+
+    assert [o["reference"] for o in resultat["offres"]] == ["offre-1", "offre-2"]

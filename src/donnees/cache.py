@@ -34,7 +34,7 @@ def _lire_json_dict(chemin: Path) -> dict[str, Any]:
         return {}
     try:
         donnees = json.loads(chemin.read_text(encoding="utf-8"))
-    except json.JSONDecodeError, OSError:
+    except ValueError, OSError:
         donnees = None
     if not isinstance(donnees, dict):
         # Journal plutôt qu'un message d'interface : ce module n'est lié à
@@ -281,7 +281,7 @@ class _CacheTemporel:
             return {}
         try:
             donnees = json.loads(chemin.read_text(encoding="utf-8"))
-        except json.JSONDecodeError, OSError:
+        except ValueError, OSError:
             journal.warning(
                 "%s illisible ou corrompu, cache réinitialisé.", chemin.name
             )

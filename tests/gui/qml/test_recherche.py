@@ -4,7 +4,7 @@ arrivent sous une autre forme que depuis Python)."""
 
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QUrl
@@ -12,9 +12,12 @@ from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent
 from PySide6.QtQuick import QQuickItem
 from PySide6.QtWidgets import QApplication
 
-from src.donnees import parametres_sources
+from src.donnees import candidatures, parametres_sources
 from src.gui import application
+from src.gui.controleurs import recherche as controleur_recherche
+from src.gui.controleurs.recherche import ControleurRecherche
 from src.gui.pont import Pont
+from src.types import Offre
 
 
 @pytest.fixture(autouse=True)
@@ -285,3 +288,68 @@ def test_detail_se_ferme_par_la_croix(
     QMetaObject.invokeMethod(croix[0], "clicked")
     qapp.processEvents()
     assert dialogue.property("opened") is False
+
+
+def test_case_nouvelles_suit_le_filtre_apres_un_nouveau_resultat(
+    moteur: QQmlApplicationEngine, qapp: QApplication
+) -> None:
+    racine = moteur.rootObjects()[0]
+    recherche = _recherche(moteur)
+    case = next(
+        objet
+        for objet in racine.findChildren(QObject)
+        if objet.property("text") == "Nouvelles seulement"
+    )
+    QMetaObject.invokeMethod(case, "clicked")
+    qapp.processEvents()
+    assert case.property("coche") is True
+
+    cast(ControleurRecherche, recherche)._afficher_resultat([], 1, False)
+    qapp.processEvents()
+
+    assert case.property("coche") is False
+
+
+@pytest.mark.parametrize("suivie", [True, False], ids=["deja-suivie", "nouvelle"])
+def test_tamponner_une_offre_deja_suivie_demande_confirmation(
+    moteur: QQmlApplicationEngine,
+    qapp: QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+    suivie: bool,
+) -> None:
+    demandes: list[str] = []
+    controleur = cast(ControleurRecherche, _recherche(moteur))
+    monkeypatch.setattr(
+        controleur_recherche, "suivre_offre", lambda offre: demandes.append("suivre")
+    )
+    if suivie:
+        candidatures.ajouter_candidature("R1", "Titre", "Employeur", "https://x")
+    offre: Offre = {
+        "titre": "Titre",
+        "url": "https://x",
+        "reference": "R1",
+        "domaine": "",
+        "employeur": "Employeur",
+        "localisation": "",
+        "versant": "",
+        "date": "",
+        "source": "",
+    }
+    controleur._modele.definir_offres([offre], set())
+    controleur.selectionner(0)
+    racine = moteur.rootObjects()[0]
+    bouton = racine.findChild(QObject, "boutonTamponner")
+    confirmation = racine.findChild(QObject, "confirmationSuivi")
+    assert bouton is not None and confirmation is not None
+
+    QMetaObject.invokeMethod(bouton, "clicked")
+    qapp.processEvents()
+    controleur.arreter()
+
+    assert confirmation.property("visible") is suivie
+    assert demandes == ([] if suivie else ["suivre"])
+    if suivie:
+        QMetaObject.invokeMethod(confirmation, "confirme")
+        qapp.processEvents()
+        controleur.arreter()
+        assert demandes == ["suivre"]

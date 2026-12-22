@@ -210,17 +210,14 @@ _INFO_MAJ_TEST: InfoMaj = {
 }
 
 
-def test_verificateur_maj_emet_linfo_si_disponible(
+def test_verificateur_maj_annonce_sans_programmer_l_installation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from src import maj
     from src.gui import travailleurs as travailleurs_module
 
     monkeypatch.setattr(
         travailleurs_module, "verifier_derniere_publication", lambda: _INFO_MAJ_TEST
-    )
-    marqueurs_ecrits: list[InfoMaj] = []
-    monkeypatch.setattr(
-        travailleurs_module, "ecrire_maj_disponible", marqueurs_ecrits.append
     )
 
     resultats: list[InfoMaj | None] = []
@@ -229,7 +226,7 @@ def test_verificateur_maj_emet_linfo_si_disponible(
     verificateur.executer()
 
     assert resultats == [_INFO_MAJ_TEST]
-    assert marqueurs_ecrits == [_INFO_MAJ_TEST]
+    assert not maj.CHEMIN_MARQUEUR.exists()
 
 
 def test_verificateur_maj_emet_none_si_a_jour_ou_hors_ligne(
@@ -240,10 +237,6 @@ def test_verificateur_maj_emet_none_si_a_jour_ou_hors_ligne(
     monkeypatch.setattr(
         travailleurs_module, "verifier_derniere_publication", lambda: None
     )
-    marqueurs_ecrits: list[InfoMaj] = []
-    monkeypatch.setattr(
-        travailleurs_module, "ecrire_maj_disponible", marqueurs_ecrits.append
-    )
 
     resultats: list[InfoMaj | None] = []
     verificateur = VerificateurMiseAJour()
@@ -251,7 +244,6 @@ def test_verificateur_maj_emet_none_si_a_jour_ou_hors_ligne(
     verificateur.executer()
 
     assert resultats == [None]
-    assert marqueurs_ecrits == []
 
 
 # --- exceptions inattendues : le thread doit toujours se terminer ---
@@ -315,25 +307,6 @@ def test_verificateur_maj_exception_inattendue_emet_un_echec(
     verificateur.executer()
 
     assert echecs == [("", travailleurs_module.MESSAGE_INATTENDU)]
-
-
-def test_verificateur_maj_marqueur_non_ecrit_n_empeche_pas_l_annonce(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from src.gui import travailleurs as travailleurs_module
-
-    refuse = Mock(side_effect=PermissionError("fichier tenu"))
-
-    monkeypatch.setattr(
-        travailleurs_module, "verifier_derniere_publication", lambda: _INFO_MAJ_TEST
-    )
-    monkeypatch.setattr(travailleurs_module, "ecrire_maj_disponible", refuse)
-    resultats: list[InfoMaj | None] = []
-    verificateur = VerificateurMiseAJour()
-    verificateur.resultat.connect(resultats.append)
-    verificateur.executer()
-
-    assert resultats == [_INFO_MAJ_TEST]
 
 
 def test_tache_reseau_exception_inattendue_emet_un_echec() -> None:

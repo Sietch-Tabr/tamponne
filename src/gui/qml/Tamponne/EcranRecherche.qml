@@ -93,6 +93,12 @@ Item {
         }
     }
 
+    DialogueConfirmation {
+        id: confirmationSuivi
+        objectName: "confirmationSuivi"
+        onConfirme: racine.recherche.tamponner_pour_suivi()
+    }
+
     DialogueAvis {
         id: avisSuivi
         titre: "Candidature suivie"
@@ -375,10 +381,8 @@ Item {
                         id: caseNouvelles
                         visible: racine.recherche.peut_filtrer_nouvelles
                         text: "Nouvelles seulement"
-                        onClicked: {
-                            coche = !coche
-                            racine.recherche.nouvelles_seulement(coche)
-                        }
+                        coche: racine.recherche.filtre_nouvelles
+                        onClicked: racine.recherche.nouvelles_seulement(!coche)
                     }
                 }
 
@@ -427,9 +431,16 @@ Item {
                         }
                         BoutonTampon {
                             Layout.margins: 4
+                            objectName: "boutonTamponner"
                             text: "Tamponner pour suivi"
                             enabled: racine.recherche.ligne_selectionnee >= 0
-                            onClicked: racine.recherche.tamponner_pour_suivi()
+                            onClicked: {
+                                if (racine.recherche.selection_deja_suivie())
+                                    confirmationSuivi.demander("Offre déjà suivie",
+                                        "La suivre de nouveau repart d'un historique vide\u00a0: les événements de son dossier seront perdus. Continuer\u00a0?")
+                                else
+                                    racine.recherche.tamponner_pour_suivi()
+                            }
                         }
                     }
                 }

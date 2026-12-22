@@ -165,15 +165,6 @@ def test_verification_ne_reprogramme_pas_une_version_annulee(
     assert maj.lire_maj_disponible() is None
 
 
-def test_verification_programme_une_version_plus_recente_que_l_annulee(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    maj.enregistrer_echec("2.0.0", "motif")
-    monkeypatch.setattr(travailleurs, "verifier_derniere_publication", lambda: INFO)
-    travailleurs.VerificateurMiseAJour().executer()
-    assert maj.lire_maj_disponible() == INFO
-
-
 @pytest.mark.usefixtures("qapp")
 def test_installer_maj_sans_avis_ne_fait_rien(qtbot: QtBot) -> None:
     reglages = ControleurReglages()
@@ -187,7 +178,6 @@ def test_verifier_mise_a_jour_affiche_l_avis_trouve(
     qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(travailleurs, "verifier_derniere_publication", lambda: INFO)
-    monkeypatch.setattr(travailleurs, "ecrire_maj_disponible", Mock(return_value=None))
     reglages = ControleurReglages()
     reglages.verifier_mise_a_jour()
     assert "recherche d'une mise à jour" in reglages.property("avis")["objet"]

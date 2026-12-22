@@ -8,7 +8,7 @@ from typing import Any, cast
 from src.chemins import DATA
 from src.filtres import categorie_normalisee
 from src.types import FiltresRecherche, Profil
-from src.utils import ecriture_atomique
+from src.utils import conserver_illisible, ecriture_atomique
 
 journal = logging.getLogger(__name__)
 
@@ -21,9 +21,10 @@ def charger_profils() -> dict[str, Profil]:
         return {}
     try:
         donnees = json.loads(CHEMIN_PROFILS.read_text(encoding="utf-8"))
-    except json.JSONDecodeError, OSError:
+    except ValueError, OSError:
         donnees = None
     if not isinstance(donnees, dict):
+        conserver_illisible(CHEMIN_PROFILS)
         # Journal plutôt qu'un message d'interface : ce module n'est lié à
         # aucune interface particulière.
         journal.warning(
