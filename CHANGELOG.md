@@ -4,6 +4,29 @@ Toutes les évolutions notables de Tamponné, de la plus récente à la plus
 ancienne. Le détail de chaque version est aussi publié sur la page
 [Releases](https://github.com/Sietch-Tabr/tamponne/releases) du dépôt.
 
+## [1.7.14] — 2026-12-22
+
+### Sécurité
+
+- Une nouvelle version n'est plus installée d'office au lancement suivant : il faut choisir « Installer et redémarrer » ou « Au prochain lancement » dans Réglages
+- Une redirection d'un site vers une adresse non chiffrée (`http`) est refusée
+- Python 3.15.3 au minimum, pour ses correctifs de sécurité : il est téléchargé au premier lancement s'il manque
+
+### Corrections
+
+- Suivi : tamponner une offre déjà suivie demande confirmation au lieu d'effacer son historique sans prévenir ; la fiche enregistrée est gardée si le site ne répond pas
+- Suivi : deux offres sans référence ne partagent plus le même dossier ; l'archive PDF ne peut plus rester tronquée
+- Fermer la fenêtre pendant une recherche l'abandonne au lieu de figer l'application jusqu'à la fin
+- Registre : la case « Nouvelles seulement » ne reste plus cochée quand le filtre est désactivé
+- Données : un fichier de dossiers ou de demandes illisible est copié en `.corrompu` avant d'être réécrit
+- Sauvegarde : un contenu mal formé est refusé à l'import au lieu de faire planter le Suivi
+- Sources : le type de poste ignoré par FHF et Passerelles est signalé, et la notice dit ce que chaque site applique
+- L'en-tête compte les sources réellement activées
+
+### Dépendances
+
+- soupsieve 4.1.6, mypy 2.5.0, hatchling figé en 1.33.0
+
 ## [1.7.13] — 2026-12-16
 
 ### Corrections
