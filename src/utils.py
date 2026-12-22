@@ -45,11 +45,17 @@ def ecriture_atomique(chemin: Path, donnees: dict[str, Any]) -> None:
         chemin: Chemin du fichier JSON de destination.
         donnees: Dictionnaire à sérialiser.
     """
-    chemin.parent.mkdir(parents=True, exist_ok=True)
     contenu = json.dumps(donnees, ensure_ascii=False, indent=2)
+    ecriture_atomique_octets(chemin, contenu.replace("\n", os.linesep).encode("utf-8"))
+
+
+def ecriture_atomique_octets(chemin: Path, contenu: bytes) -> None:
+    """Écrit `contenu` dans `chemin` par un fichier temporaire renommé : une
+    coupure ne laisse jamais de fichier tronqué. Crée le dossier au besoin."""
+    chemin.parent.mkdir(parents=True, exist_ok=True)
     fd, chemin_tmp = tempfile.mkstemp(dir=chemin.parent, suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "wb") as f:
             f.write(contenu)
         _remplacer(chemin_tmp, chemin)
     except BaseException:  # nettoyage du temporaire même sur Ctrl+C

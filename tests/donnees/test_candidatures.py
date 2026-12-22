@@ -520,3 +520,29 @@ def test_charger_candidatures_illisible_garde_une_copie(octets: bytes) -> None:
 
     assert candidatures.charger_candidatures() == {}
     assert chemin.with_name(chemin.name + ".corrompu").read_bytes() == octets
+
+
+def test_suivre_offre_hors_ligne_garde_la_fiche_deja_enregistree(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fiche: DetailOffre = {**DETAIL_VIDE, "description": "fiche gardée"}
+    candidatures.ajouter_candidature("ref-1", "T", "E", "https://x", detail=fiche)
+    monkeypatch.setattr(
+        candidatures, "recuperer_detail_offre", Mock(return_value=DETAIL_VIDE)
+    )
+    offre: Offre = {
+        "titre": "T",
+        "url": "https://x",
+        "reference": "ref-1",
+        "domaine": "",
+        "employeur": "E",
+        "localisation": "",
+        "versant": "",
+        "date": "",
+        "source": "",
+    }
+
+    candidatures.suivre_offre(offre)
+
+    dossier = candidatures.charger_candidatures()["ref-1"]
+    assert dossier["detail"]["description"] == "fiche gardée"

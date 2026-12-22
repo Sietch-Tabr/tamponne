@@ -27,7 +27,11 @@ from src.sources.choisirleservicepublic.extraction import (
 )
 from src.sources.detail import recuperer_detail_offre
 from src.types import Candidature, DetailOffre, EvenementCandidature, Offre
-from src.utils import conserver_illisible, ecriture_atomique
+from src.utils import (
+    conserver_illisible,
+    ecriture_atomique,
+    ecriture_atomique_octets,
+)
 
 journal = logging.getLogger(__name__)
 
@@ -78,8 +82,7 @@ def generer_archive_pdf(reference: str, page_html: str) -> bool:
 
     chemin = chemin_archive_pdf(reference)
     try:
-        chemin.parent.mkdir(parents=True, exist_ok=True)
-        chemin.write_bytes(contenu)
+        ecriture_atomique_octets(chemin, contenu)
     except OSError:
         journal.warning("Échec d'écriture de l'archive PDF (%s).", chemin)
         return False
@@ -183,11 +186,19 @@ def suivre_offre(offre: Offre) -> None:
     """Démarre le suivi d'une offre issue d'une recherche : récupère sa
     fiche détaillée, archive le PDF officiel puis enregistre la candidature.
 
+    Sur une offre déjà suivie, la fiche gardée est conservée si la nouvelle
+    lecture ne donne rien.
+
     Appel réseau synchrone. Un échec de téléchargement n'empêche pas le
     suivi (détail vide, pas d'archive : voir `recuperer_detail_offre` et
     `generer_archive_pdf`).
     """
     detail = recuperer_detail_offre(offre["url"])
+    if not detail["description"]:
+        # Re-suivi hors ligne : la fiche déjà gardée vaut mieux qu'une fiche vide.
+        ancien = charger_candidatures().get(offre["reference"])
+        if ancien:
+            detail = ancien.get("detail") or detail
     generer_archive_pdf(offre["reference"], detail["page_html"])
     ajouter_candidature(
         offre["reference"],

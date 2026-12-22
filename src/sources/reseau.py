@@ -219,7 +219,12 @@ class Session:
             self._retenir_cookies(hote, reponse)
             place = reponse.headers.get("Location")
             if reponse.status in _STATUTS_REDIRECTION and place:
-                courante = urljoin(courante, place)
+                suivante = urljoin(courante, place)
+                if urlsplit(courante).scheme == "https" and (
+                    urlsplit(suivante).scheme == "http"
+                ):
+                    raise RuntimeError(f"Redirection non chiffrée refusée\u00a0: {url}")
+                courante = suivante
                 if reponse.status in (301, 302, 303):
                     methode, corps = "GET", None
                 continue

@@ -154,3 +154,19 @@ def test_la_question_du_raccourci_est_posee_avant_la_creation_des_ecrans(
     qapp.processEvents()
     dialogue = racine.findChild(QObject, "dialogueRaccourci")
     assert dialogue is not None and dialogue.property("opened") is True
+
+
+def test_sous_titre_compte_les_sources_consultees(
+    moteur: QQmlApplicationEngine, qapp: QApplication
+) -> None:
+    racine = _racine(moteur)
+    pont = racine.property("pont")
+    sous_titre = racine.findChild(QObject, "sousTitre")
+    assert sous_titre is not None
+    assert sous_titre.property("text").endswith("· 4 sources")
+
+    for cle in ("fhf", "passerellesmef", "emploiterritorial"):
+        pont.reglages_controleur.basculer_source(cle)
+    qapp.processEvents()
+
+    assert sous_titre.property("text").endswith("· 1 source")

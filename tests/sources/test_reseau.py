@@ -355,3 +355,13 @@ def test_max_age_l_emporte_sur_expires_quel_que_soit_l_ordre() -> None:
     assert reseau._cookie_expire("a=1; Max-Age=abc") is False
     assert reseau._cookie_expire(f"a=1; Expires={futur}") is False
     assert reseau._cookie_expire("a=1") is False
+
+
+def test_une_redirection_vers_http_est_refusee(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reponse = ReponseHttp(statut=302, entetes={"Location": "http://exemple.test/x"})
+    simuler_reseau(monkeypatch, reponse)
+
+    with pytest.raises(RuntimeError, match="non chiffrée"):
+        Session({}).lire("https://exemple.test/")

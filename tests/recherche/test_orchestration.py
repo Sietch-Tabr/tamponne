@@ -742,3 +742,24 @@ def test_criteres_ignores_signale_un_type_de_poste_choisi(
         assert (
             orchestration.criteres_ignores(cle, {"types_poste": types_poste}) == attendu
         )
+
+
+def test_post_traiter_resultats_distingue_les_offres_sans_reference() -> None:
+    offres: list[Offre] = [
+        {
+            "titre": "Poste",
+            "url": f"https://exemple.test/offre-{numero}/",
+            "reference": "",
+            "domaine": "",
+            "employeur": "",
+            "localisation": "",
+            "versant": "",
+            "date": "",
+            "source": "",
+        }
+        for numero in (1, 2)
+    ]
+
+    resultat = orchestration.post_traiter_resultats(offres, [], True, None)
+
+    assert [o["reference"] for o in resultat["offres"]] == ["offre-1", "offre-2"]
