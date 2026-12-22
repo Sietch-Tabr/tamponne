@@ -6,6 +6,7 @@ import time
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
+from typing import cast
 from unittest.mock import Mock
 
 import pytest
@@ -24,7 +25,7 @@ from src.sources.choisirleservicepublic import ChoisirLeServicePublic
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
 from src.sources import reseau
 from src.sources.emploiterritorial import EmploiTerritorial
-from src.types import FiltresRecherche, Offre
+from src.types import FiltresRecherche, Offre, Profil
 from tests.doubles import Appel, Resultat, SourceFactice
 
 
@@ -212,9 +213,9 @@ def test_classer_en_profil_refuse_nom_vide_ou_existant(
 def test_edition_enregistre_la_fiche_et_retourne_aux_profils(
     controleur: ControleurRecherche,
 ) -> None:
-    profils.sauvegarder_profils(
-        {"fiche": {"label": "Ma fiche", "versant": "__tous__"}}  # type: ignore[typeddict-unknown-key]
-    )
+    # Clé « versant » d'un ancien format, hors du type `Profil`.
+    ancienne = cast(Profil, {"label": "Ma fiche", "versant": "__tous__"})
+    profils.sauvegarder_profils({"fiche": ancienne})
     retours: list[bool] = []
     controleur.retour_profils.connect(lambda: retours.append(True))
     controleur.modifier_profil("fiche")
