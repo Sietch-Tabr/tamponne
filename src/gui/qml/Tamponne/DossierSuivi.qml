@@ -17,6 +17,8 @@ Feuille {
     required property var tampons
     required property int joursSansNouvelles
     required property bool disponible
+    required property bool archivePresente
+    required property bool clos
     /*! Offre retirée d'un dossier encore ouvert : le poste est probablement pourvu. */
     required property bool depublicationASignaler
     required property string depublieeLe
@@ -29,11 +31,14 @@ Feuille {
     signal modifierEvenement(string reference, int indice)
     signal supprimer(string reference)
     /*! Clic droit : position dans le dossier, pour ouvrir le menu. */
-    signal menuDemande(string reference, bool disponible, real x, real y)
+    signal menuDemande(real x, real y)
 
     /*! Dossier courant de la liste quand celle-ci a le focus clavier. */
     property bool courant: false
 
+    /*! Une réponse arrive souvent après le retrait de l'offre : seul un dossier
+        clos et dépublié n'attend plus rien. */
+    readonly property bool peutAjouter: disponible || !clos
     readonly property bool relance: joursSansNouvelles >= 0
     /*! Un seul post-it : la dépublication prime sur la relance (relancer pour
         un poste pourvu n'a plus de sens). */
@@ -53,7 +58,7 @@ Feuille {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.RightButton
-        onClicked: (souris) => racine.menuDemande(racine.reference, racine.disponible, souris.x, souris.y)
+        onClicked: (souris) => racine.menuDemande(souris.x, souris.y)
     }
 
     Rectangle {
@@ -132,7 +137,7 @@ Feuille {
                     onClicked: racine.voirOffre(racine.reference)
                 }
                 LienCrayon {
-                    visible: !racine.disponible
+                    visible: !racine.disponible && racine.archivePresente
                     text: "archive PDF"
                     onClicked: racine.voirArchive(racine.reference)
                 }
@@ -141,7 +146,7 @@ Feuille {
                     onClicked: racine.detail(racine.reference)
                 }
                 LienCrayon {
-                    visible: racine.disponible
+                    visible: racine.peutAjouter
                     text: "ajouter un événement"
                     onClicked: racine.ajouterEvenement(racine.reference)
                 }

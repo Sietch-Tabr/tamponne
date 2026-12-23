@@ -86,6 +86,7 @@ def test_afficher_avis_reprend_version_date_et_notes() -> None:
     reglages.afficher_avis(INFO)
     assert reglages.property("avis") == {
         "disponible": True,
+        "programmee": False,
         "numero": "Avis n° 2.0.1",
         "date": "04/10/2026",
         "objet": "version 2.0.1 disponible (installée\u00a0: 2.0.0).",
@@ -423,3 +424,16 @@ def test_supprimer_exports_en_echec_signale_l_erreur(
     assert signal.args == [
         MESSAGE_EXPORTS_NON_SUPPRIMES.format(erreur="fichier ouvert")
     ]
+
+
+@pytest.mark.usefixtures("qapp")
+def test_renoncer_maj_deprogramme_la_mise_a_jour() -> None:
+    reglages = ControleurReglages()
+    reglages.afficher_avis(INFO)
+    assert reglages.property("avis")["programmee"] is False
+    reglages.reporter_maj()
+    assert reglages.property("avis")["programmee"] is True
+    reglages.renoncer_maj()
+    assert reglages.property("avis")["programmee"] is False
+    assert reglages.property("pastille") is True
+    assert maj.lire_maj_disponible() is None

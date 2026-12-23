@@ -12,9 +12,9 @@ Item {
     /*! `ControleurRecherche` : modèle trié, sélection, tri. */
     required property var recherche
 
-    // Largeurs relevées sur la maquette (49, 265, 165, 108, 97, 154 px pour 838 px), tableau de 820 px minimum.
+    // Largeurs relevées sur la maquette (49, 265, 165, 108, 97, 154 px pour 838 px), minimum du tableau : en dessous, la date se coupe.
     readonly property var proportions: [49, 265, 165, 108, 97, 154]
-    readonly property real largeurTableau: Math.max(820, width)
+    readonly property real largeurTableau: Math.max(838, width)
     readonly property var entetes: ["N°", "Intitulé", "Employeur", "Lieu", "Publiée", "Source"]
 
     function largeurColonne(colonne: int): real {
@@ -24,7 +24,17 @@ Item {
     Accessible.role: Accessible.Table
     Accessible.name: "Registre des offres"
 
+    readonly property int nombreLignes: table.rows
+
     implicitHeight: entete.height + table.contentHeight
+
+    function choisirLigne(ligne: int) {
+        if (table.rows === 0)
+            return
+        const cible = Math.max(0, Math.min(table.rows - 1, ligne))
+        recherche.selectionner(cible)
+        table.positionViewAtRow(cible, TableView.Contain)
+    }
 
     Flickable {
         id: horizontal
@@ -100,9 +110,10 @@ Item {
             focus: true
             ScrollBar.vertical: ScrollBar {}
 
-            Keys.onUpPressed: racine.recherche.selectionner(Math.max(0, racine.recherche.ligne_selectionnee - 1))
-            Keys.onDownPressed: racine.recherche.selectionner(Math.min(rows - 1, racine.recherche.ligne_selectionnee + 1))
+            Keys.onUpPressed: racine.choisirLigne(racine.recherche.ligne_selectionnee - 1)
+            Keys.onDownPressed: racine.choisirLigne(racine.recherche.ligne_selectionnee + 1)
             Keys.onReturnPressed: racine.recherche.consulter_ligne(racine.recherche.ligne_selectionnee)
+            Keys.onEnterPressed: racine.recherche.consulter_ligne(racine.recherche.ligne_selectionnee)
 
             delegate: Rectangle {
                 id: cellule

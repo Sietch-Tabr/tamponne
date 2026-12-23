@@ -24,7 +24,8 @@ AbstractButton {
     Accessible.name: text
 
     background: Rectangle {
-        color: racine.hovered ? Theme.etiquetteSurvol : Theme.etiquette
+        // Désactivé : papier et encre pâlis, comme un bouton tampon.
+        color: !racine.enabled ? Theme.papier2 : (racine.hovered ? Theme.etiquetteSurvol : Theme.etiquette)
         border.color: Theme.encre2
         border.width: 1.5
         topLeftRadius: 3
@@ -40,7 +41,7 @@ AbstractButton {
             height: 11
             radius: 5.5
             color: racine.trou
-            border.color: racine.encre
+            border.color: racine.enabled ? racine.encre : Theme.encre2
             border.width: 1.5
         }
         // Perforation : « border-left: 1.5px dashed », left 26 px, top et bottom 7 px.
@@ -67,7 +68,7 @@ AbstractButton {
     contentItem: Text {
         id: libelle
         text: racine.text
-        color: racine.encre
+        color: racine.enabled ? racine.encre : Theme.encre2
         font.family: Theme.policeTexte
         font.pixelSize: 16
         font.weight: Font.Bold

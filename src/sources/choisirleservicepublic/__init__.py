@@ -7,7 +7,6 @@ import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-from src.sources import reseau
 from src.filtres import (
     CATEGORIES,
     DATES_PUBLICATION,
@@ -18,6 +17,7 @@ from src.filtres import (
     TYPES_POSTE_DEFAUT,
     VERSANTS,
 )
+from src.sources import reseau
 from src.sources.choisirleservicepublic.api import (
     construire_url_filtres,
     obtenir_page_offres,

@@ -2,6 +2,7 @@
 vérification des offres en arrière-plan et actions sur un dossier."""
 
 import contextlib
+import logging
 from collections.abc import Mapping
 from datetime import date
 from typing import Any, Final
@@ -13,9 +14,9 @@ from PySide6.QtCore import (
     QModelIndex,
     QObject,
     QPersistentModelIndex,
+    Qt,
     QThread,
     QUrl,
-    Qt,
     Signal,
     Slot,
 )
@@ -23,9 +24,9 @@ from PySide6.QtGui import QDesktopServices
 
 from src.donnees.candidatures import (
     TYPES_EVENEMENT,
+    a_reverifier,
     ajouter_evenement,
     charger_candidatures,
-    a_reverifier,
     chemin_archive_pdf,
     depublication_a_signaler,
     dossier_clos,
@@ -37,6 +38,7 @@ from src.donnees.candidatures import (
     supprimer_evenement,
 )
 from src.gui.presentation import (
+    MESSAGE_ECRITURE,
     ContenuDossier,
     contenu_detail,
     contenu_dossier,
@@ -45,7 +47,11 @@ from src.gui.presentation import (
     texte_offres_non_verifiees,
 )
 from src.gui.travailleurs import VerificateurDisponibilite
+from src.sources import reseau
+from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
 from src.types import Candidature
+
+journal = logging.getLogger(__name__)
 
 type _Index = QModelIndex | QPersistentModelIndex
 
@@ -59,6 +65,8 @@ _ROLES: Final[Mapping[int, bytes]] = {
     Qt.ItemDataRole.UserRole + 7: b"disponible",
     Qt.ItemDataRole.UserRole + 8: b"depublicationASignaler",
     Qt.ItemDataRole.UserRole + 9: b"depublieeLe",
+    Qt.ItemDataRole.UserRole + 10: b"archivePresente",
+    Qt.ItemDataRole.UserRole + 11: b"clos",
 }
 
 LIBELLE_VERIFIER = "Vérifier les offres"
@@ -132,6 +140,8 @@ class ModeleDossiers(QAbstractListModel):
             b"disponible": dossier.disponible,
             b"depublicationASignaler": dossier.depublication_a_signaler,
             b"depublieeLe": dossier.depubliee_le,
+            b"archivePresente": dossier.archive_presente,
+            b"clos": dossier.clos,
         }[nom]
 
 
@@ -139,6 +149,8 @@ class ControleurSuivi(QObject):
     """Actions et états de l'écran Suivi (objet `pont.suivi` côté QML)."""
 
     etat_change = Signal()
+    action_echouee = Signal(str)
+    """Suppression impossible : message à afficher."""
     """Nombre de dossiers ou état de la vérification modifié."""
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -267,10 +279,14 @@ class ControleurSuivi(QObject):
         self.etat_change.emit()
 
     def _on_resultat(self, resultats: dict[str, bool], echecs: dict[str, str]) -> None:
-        for reference, disponible in resultats.items():
-            marquer_disponibilite(reference, disponible)
         premiere = next(iter(echecs.values()), "")
         self._avertissement = texte_offres_non_verifiees(len(echecs), premiere)
+        try:
+            for reference, disponible in resultats.items():
+                marquer_disponibilite(reference, disponible)
+        except OSError:
+            journal.exception("Disponibilité des offres non enregistrée")
+            self._avertissement = MESSAGE_ECRITURE
         self.rafraichir()
 
     def _on_termine(self) -> None:
@@ -284,11 +300,15 @@ class ControleurSuivi(QObject):
         self.etat_change.emit()
 
     def arreter(self) -> None:
-        """Attend la fin d'une vérification en cours : détruire un
+        """Abandonne une vérification en cours et attend son fil : détruire un
         `QThread` encore actif fait planter le processus."""
         if self._thread is not None and self._thread.isRunning():
+            # Sans cette coupure, quitter attendrait toutes les offres restantes.
+            self._thread.requestInterruption()
+            reseau.interrompre()
             self._thread.quit()
             self._thread.wait()
+            reseau.reprendre()
 
     @Slot(str)
     def voir_offre(self, reference: str) -> None:
@@ -309,10 +329,10 @@ class ControleurSuivi(QObject):
             candidature["offre_titre"],
             [
                 candidature["offre_employeur"],
-                candidature["offre_localisation"],
+                candidature.get("offre_localisation") or "",
                 source_candidature(candidature),
             ],
-            candidature["detail"],
+            candidature.get("detail") or DETAIL_VIDE,
             candidature["offre_url"],
             chemin_archive_pdf(reference).exists(),
         )
@@ -343,7 +363,7 @@ class ControleurSuivi(QObject):
         candidature = charger_candidatures().get(reference)
         if candidature is None:
             return
-        lien = candidature["detail"].get("lien_postuler") or ""
+        lien = (candidature.get("detail") or DETAIL_VIDE).get("lien_postuler") or ""
         if lien.startswith("https://"):
             QDesktopServices.openUrl(QUrl(lien))
 
@@ -407,7 +427,11 @@ class ControleurSuivi(QObject):
         erreur = self._verifier(reference, type_evenement, date_iso, None)
         if erreur:
             return erreur
-        ajouter_evenement(reference, type_evenement, date_iso, note.strip())
+        try:
+            ajouter_evenement(reference, type_evenement, date_iso, note.strip())
+        except OSError:
+            journal.exception("Événement non enregistré")
+            return MESSAGE_ECRITURE
         self.rafraichir()
         return ""
 
@@ -429,6 +453,9 @@ class ControleurSuivi(QObject):
             )
         except IndexError:
             return "Cet événement n'existe plus."
+        except OSError:
+            journal.exception("Événement non enregistré")
+            return MESSAGE_ECRITURE
         self.rafraichir()
         return ""
 
@@ -436,12 +463,22 @@ class ControleurSuivi(QObject):
     def supprimer_evenement(self, reference: str, indice: int) -> None:
         """Retire l'événement `indice` de l'historique du dossier."""
         if reference in charger_candidatures():
-            with contextlib.suppress(IndexError):
-                supprimer_evenement(reference, indice)
+            try:
+                with contextlib.suppress(IndexError):
+                    supprimer_evenement(reference, indice)
+            except OSError:
+                self._signaler_ecriture()
         self.rafraichir()
 
     @Slot(str)
     def supprimer(self, reference: str) -> None:
         """Arrête le suivi (historique et archive PDF supprimés)."""
-        supprimer_candidature(reference)
+        try:
+            supprimer_candidature(reference)
+        except OSError:
+            self._signaler_ecriture()
         self.rafraichir()
+
+    def _signaler_ecriture(self) -> None:
+        journal.exception("Suppression non enregistrée")
+        self.action_echouee.emit(MESSAGE_ECRITURE)

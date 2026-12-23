@@ -164,7 +164,7 @@ def _sans_gestionnaires(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_sans_proxy_les_connexions_sont_directes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+    monkeypatch.setattr(urllib.request, "getproxies", dict)
     monkeypatch.setattr(urllib.request, "proxy_bypass", Mock(return_value=False))
     gestionnaire = reseau._gestionnaire("https://exemple.test/")
     assert type(gestionnaire) is urllib3.PoolManager
@@ -264,7 +264,7 @@ class _Gestionnaire(BaseHTTPRequestHandler):
 def site_local(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Site]:
     monkeypatch.setattr(socket.socket, "connect", _CONNEXION_REELLE)
     monkeypatch.setattr(socket, "create_connection", _CREATION_REELLE)
-    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+    monkeypatch.setattr(urllib.request, "getproxies", dict)
     monkeypatch.setattr(urllib.request, "proxy_bypass", Mock(return_value=True))
     monkeypatch.setattr(reseau, "_gestionnaires", {})
     site = _Site()

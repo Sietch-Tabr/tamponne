@@ -25,11 +25,11 @@ def _offre(**champs: str) -> Offre:
 
 
 def test_exporter_html_ecrit_une_ligne_par_offre() -> None:
-    chemin = export.exporter_html([_offre(), _offre(reference="MINT_2026-2")], "A", 3)
+    chemin = export.exporter_html([_offre(), _offre(reference="MINT_2026-2")], "A")
     page = chemin.read_text(encoding="utf-8")
     assert page.count("<tr><td>") == 2
-    assert "2 offres affichées" in page
-    assert "~60 au total, 3 page(s)" in page
+    assert "2 offres<br>" in page
+    assert "au total" not in page
     assert "de la fonction publique — Tamponné" in page
 
 
@@ -38,7 +38,6 @@ def test_exporter_html_echappe_le_texte_des_sites() -> None:
     chemin = export.exporter_html(
         [_offre(titre=piege, employeur='"><img src=x>', localisation="O'Neil")],
         piege,
-        1,
     )
     page = chemin.read_text(encoding="utf-8")
     assert "<script>" not in page and "<img" not in page
@@ -46,7 +45,7 @@ def test_exporter_html_echappe_le_texte_des_sites() -> None:
 
 
 def test_exporter_html_nom_de_fichier_tire_du_profil() -> None:
-    chemin = export.exporter_html([], "", 1, nom_profil="Fiche Paris / RH")
+    chemin = export.exporter_html([], "", nom_profil="Fiche Paris / RH")
     assert chemin.parent == export.DOSSIER_EXPORTS
     assert chemin.name.startswith("fiche-paris---rh_")
     assert chemin.suffix == ".html"
@@ -65,7 +64,7 @@ def test_etat_exports_compte_les_fichiers_html() -> None:
 
 
 def test_supprimer_exports_ne_garde_que_les_autres_fichiers() -> None:
-    export.exporter_html([_offre()], "A", 1)
+    export.exporter_html([_offre()], "A")
     (export.DOSSIER_EXPORTS / "notes.txt").write_text("gardé", encoding="utf-8")
     export.supprimer_exports()
     assert export.etat_exports() == (0, 0)

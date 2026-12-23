@@ -1,10 +1,10 @@
 """Tests du formulaire de recherche de Passerelles/MEF (pas de réseau)."""
 
-import pytest
 from unittest.mock import Mock
 
-from src.sources import reseau
-from src.sources import passerellesmef
+import pytest
+
+from src.sources import passerellesmef, reseau
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
 from src.sources.passerellesmef.formulaire import (
     analyser_formulaire,

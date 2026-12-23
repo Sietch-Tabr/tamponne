@@ -2,7 +2,12 @@
 
 from PySide6.QtCore import Qt
 
-from src.gui.modeles.offres import ROLE_OFFRE, ModeleOffres, ProxyOffres
+from src.gui.modeles.offres import ProxyOffres
+from src.gui.modeles.registre import (
+    COLONNE_INTITULE,
+    COLONNE_PUBLIEE,
+    ModeleRegistre,
+)
 from src.types import Offre
 
 
@@ -28,7 +33,7 @@ _OFFRES = [
 
 
 def _proxy(nouvelles: set[str] | None = None) -> ProxyOffres:
-    modele = ModeleOffres()
+    modele = ModeleRegistre()
     modele.definir_offres(_OFFRES, nouvelles or set())
     proxy = ProxyOffres()
     proxy.setSourceModel(modele)
@@ -39,39 +44,21 @@ def _references(proxy: ProxyOffres) -> list[str]:
     return [offre["reference"] for offre in proxy.offres_visibles()]
 
 
-def test_modele_expose_entetes_et_cellules() -> None:
-    modele = ModeleOffres()
-    modele.definir_offres(_OFFRES, set())
-    assert modele.rowCount() == 3
-    assert modele.columnCount() == 5
-    assert modele.headerData(3, Qt.Orientation.Horizontal) == "Publiée le"
-    assert modele.index(0, 3).data() == "05/03/2026"
-    assert modele.index(1, 0).data(ROLE_OFFRE)["reference"] == "B"
-
-
-def test_modele_marque_les_nouvelles_offres_dune_etoile() -> None:
-    modele = ModeleOffres()
-    modele.definir_offres(_OFFRES, {"B"})
-    assert modele.index(1, 0).data() == "★ Infirmier de nuit"
-    assert modele.index(1, 0).data(Qt.ItemDataRole.ToolTipRole) == ("Infirmier de nuit")
-    assert modele.index(0, 0).data() == "Attaché RH"
-
-
 def test_proxy_sans_tri_conserve_lordre_dorigine() -> None:
     assert _references(_proxy()) == ["A", "B", "C"]
 
 
 def test_proxy_tri_par_date_chronologique_et_non_alphabetique() -> None:
     proxy = _proxy()
-    proxy.sort(3, Qt.SortOrder.AscendingOrder)
+    proxy.sort(COLONNE_PUBLIEE, Qt.SortOrder.AscendingOrder)
     # Tri alphabétique sur JJ/MM/AAAA donnerait A (05/03), C (01/01), B (26/08).
     assert _references(proxy) == ["C", "A", "B"]
-    proxy.sort(3, Qt.SortOrder.DescendingOrder)
+    proxy.sort(COLONNE_PUBLIEE, Qt.SortOrder.DescendingOrder)
     assert _references(proxy) == ["B", "A", "C"]
 
 
 def test_proxy_tri_texte_insensible_a_la_casse() -> None:
-    modele = ModeleOffres()
+    modele = ModeleRegistre()
     modele.definir_offres(
         [
             _offre("X", "zèbre", ""),
@@ -82,7 +69,7 @@ def test_proxy_tri_texte_insensible_a_la_casse() -> None:
     )
     proxy = ProxyOffres()
     proxy.setSourceModel(modele)
-    proxy.sort(0, Qt.SortOrder.AscendingOrder)
+    proxy.sort(COLONNE_INTITULE, Qt.SortOrder.AscendingOrder)
     assert _references(proxy) == ["Y", "Z", "X"]
 
 

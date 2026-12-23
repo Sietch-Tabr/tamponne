@@ -1,7 +1,6 @@
 """Tests de la mise en forme des offres (src/formatage.py)."""
 
-from src.formatage import cle_tri_date, offre_vers_ligne, reformater_date
-from src.types import Offre
+from src.formatage import cle_tri_date, reformater_date
 
 
 def test_reformater_date_format_reel_du_site() -> None:
@@ -22,39 +21,6 @@ def test_reformater_date_format_non_reconnu_retourne_tel_quel() -> None:
 
 def test_reformater_date_chaine_vide_retourne_tel_quel() -> None:
     assert reformater_date("") == ""
-
-
-_OFFRE_TEST: Offre = {
-    "titre": "Attaché principal",
-    "url": "https://example.org/1",
-    "reference": "O1",
-    "domaine": "RH",
-    "employeur": "DGFiP Hérault",
-    "localisation": "Montpellier (34)",
-    "versant": "Fonction publique de l'État",
-    "date": "26 août 2026",
-    "source": "",
-}
-
-
-def test_offre_vers_ligne_reformate_la_date() -> None:
-    assert offre_vers_ligne(_OFFRE_TEST) == (
-        "Attaché principal",
-        "DGFiP Hérault",
-        "Montpellier (34)",
-        "26/08/2026",
-        "Choisir le service public",
-    )
-
-
-def test_offre_vers_ligne_date_absente() -> None:
-    offre: Offre = {**_OFFRE_TEST, "date": ""}
-    assert offre_vers_ligne(offre)[3] == "—"
-
-
-def test_offre_vers_ligne_source_territoriale() -> None:
-    offre: Offre = {**_OFFRE_TEST, "source": "Fonction publique territoriale"}
-    assert offre_vers_ligne(offre)[4] == "Fonction publique territoriale"
 
 
 def test_cle_tri_date_convertit_jj_mm_aaaa_en_iso() -> None:

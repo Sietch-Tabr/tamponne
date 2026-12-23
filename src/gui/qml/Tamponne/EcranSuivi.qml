@@ -83,6 +83,20 @@ Item {
         onConfirme: if (action) action()
     }
 
+    DialogueAvis {
+        id: avisErreur
+        titre: "Opération impossible"
+        alerte: true
+    }
+
+    Connections {
+        target: racine.suivi
+        function onAction_echouee(message: string) {
+            avisErreur.message = message
+            avisErreur.open()
+        }
+    }
+
     MenuDossier {
         id: menu
         property string reference: ""
@@ -187,10 +201,12 @@ Item {
                 onAjouterEvenement: (reference) => racine.ouvrirEvenement(reference)
                 onSupprimer: (reference) => racine.demanderSuppression(reference)
                 onModifierEvenement: (reference, indice) => racine.modifierEvenement(reference, indice)
-                onMenuDemande: (reference, disponible, x, y) => {
+                onMenuDemande: (x, y) => {
                     liste.currentIndex = index
                     menu.reference = reference
                     menu.disponible = disponible
+                    menu.archivePresente = archivePresente
+                    menu.peutAjouter = peutAjouter
                     menu.popup(this, x, y)
                 }
             }

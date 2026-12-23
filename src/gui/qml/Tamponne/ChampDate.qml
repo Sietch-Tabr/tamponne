@@ -58,16 +58,37 @@ AbstractButton {
         y: racine.height + 10
         width: Math.max(racine.width, 300)
         padding: 11.5
+        focus: true
+
+        /*! Jour visé au clavier, entouré tant que la grille a le focus. */
+        property date jourVise: racine.dateChoisie
 
         onAboutToShow: {
             mois = racine.dateChoisie.getMonth()
             annee = racine.dateChoisie.getFullYear()
+            jourVise = racine.dateChoisie
         }
+        onOpened: grille.forceActiveFocus(Qt.PopupFocusReason)
+        onClosed: racine.forceActiveFocus(Qt.PopupFocusReason)
 
         function decaler(ecart: int) {
             const cible = new Date(annee, mois + ecart, 1)
             mois = cible.getMonth()
             annee = cible.getFullYear()
+            const dernier = new Date(annee, mois + 1, 0).getDate()
+            jourVise = new Date(annee, mois, Math.min(jourVise.getDate(), dernier))
+        }
+
+        function viser(ecartJours: int) {
+            const cible = new Date(jourVise.getFullYear(), jourVise.getMonth(), jourVise.getDate() + ecartJours)
+            jourVise = cible
+            mois = cible.getMonth()
+            annee = cible.getFullYear()
+        }
+
+        function choisir(jour: date) {
+            racine.dateChoisie = jour
+            close()
         }
 
         background: Item {
@@ -96,7 +117,13 @@ AbstractButton {
                     implicitHeight: 42
                     text: "‹"
                     Accessible.role: Accessible.Button
+                    focusPolicy: Qt.StrongFocus
                     Accessible.name: "Mois précédent"
+                    background: Rectangle {
+                        color: "transparent"
+                        border.color: Theme.tampon
+                        border.width: parent.visualFocus ? 3 : 0
+                    }
                     onClicked: calendrier.decaler(-1)
                     contentItem: Text {
                         text: "‹"
@@ -120,7 +147,13 @@ AbstractButton {
                     implicitHeight: 42
                     text: "›"
                     Accessible.role: Accessible.Button
+                    focusPolicy: Qt.StrongFocus
                     Accessible.name: "Mois suivant"
+                    background: Rectangle {
+                        color: "transparent"
+                        border.color: Theme.tampon
+                        border.width: parent.visualFocus ? 3 : 0
+                    }
                     onClicked: calendrier.decaler(1)
                     contentItem: Text {
                         text: "›"
@@ -158,6 +191,22 @@ AbstractButton {
                 month: calendrier.mois
                 year: calendrier.annee
                 spacing: 2
+                focus: true
+                activeFocusOnTab: true
+
+                Keys.onLeftPressed: calendrier.viser(-1)
+                Keys.onRightPressed: calendrier.viser(1)
+                Keys.onUpPressed: calendrier.viser(-7)
+                Keys.onDownPressed: calendrier.viser(7)
+                Keys.onReturnPressed: calendrier.choisir(calendrier.jourVise)
+                Keys.onEnterPressed: calendrier.choisir(calendrier.jourVise)
+                Keys.onSpacePressed: calendrier.choisir(calendrier.jourVise)
+                Keys.onPressed: (touche) => {
+                    if (touche.key === Qt.Key_PageUp || touche.key === Qt.Key_PageDown) {
+                        calendrier.decaler(touche.key === Qt.Key_PageUp ? -1 : 1)
+                        touche.accepted = true
+                    }
+                }
 
                 Accessible.role: Accessible.Table
                 Accessible.name: racine.localeFr.standaloneMonthName(calendrier.mois) + " " + calendrier.annee
@@ -181,6 +230,16 @@ AbstractButton {
                     border.width: choisi ? 2.5 : 0
                     border.color: Theme.tampon
 
+                    Rectangle {
+                        visible: grille.activeFocus && jour.duMois
+                            && jour.model.day === calendrier.jourVise.getDate()
+                            && jour.model.month === calendrier.jourVise.getMonth()
+                        anchors.fill: parent
+                        color: "transparent"
+                        border.color: Theme.encre
+                        border.width: 2
+                    }
+
                     Accessible.role: Accessible.Cell
                     Accessible.name: model.day + " " + racine.localeFr.standaloneMonthName(model.month)
 
@@ -197,8 +256,7 @@ AbstractButton {
                 onClicked: (dateCliquee) => {
                     if (dateCliquee.getMonth() !== grille.month)
                         return
-                    racine.dateChoisie = dateCliquee
-                    calendrier.close()
+                    calendrier.choisir(dateCliquee)
                 }
             }
         }

@@ -61,6 +61,21 @@ Dialogue {
         choisis = copie
     }
 
+    /*! Replie ou déplie un groupe. Le modèle est recréé : défilement et focus
+        sont remis sur la ligne du groupe, dont le rang ne change pas. */
+    function plier(groupe: string, ferme: bool, rang: int) {
+        const defilement = vue.contentY
+        const copie = Object.assign({}, replies)
+        copie[groupe] = ferme
+        replies = copie
+        vue.forceLayout()
+        vue.contentY = Math.max(0, Math.min(defilement, vue.contentHeight - vue.height))
+        vue.positionViewAtIndex(rang, ListView.Contain)
+        const ligneGroupe = vue.itemAtIndex(rang)
+        if (ligneGroupe)
+            ligneGroupe.boutonPlier.forceActiveFocus(Qt.TabFocusReason)
+    }
+
     readonly property var lignes: {
         const resultat = []
         for (const g of groupes) {
@@ -110,6 +125,7 @@ Dialogue {
                 required property var modelData
                 required property int index
 
+                readonly property Item boutonPlier: chevron
                 readonly property bool estGroupe: modelData.type === "groupe"
                 readonly property int cochesGroupe: estGroupe
                     ? modelData.valeurs.filter(v => racine.choisis[v] === true).length : 0
@@ -133,15 +149,19 @@ Dialogue {
                     spacing: 10
 
                     AbstractButton {
+                        id: chevron
+                        objectName: ligne.estGroupe ? "chevronGroupe" : ""
                         visible: ligne.estGroupe
                         implicitWidth: 24
                         implicitHeight: 42
                         Accessible.role: Accessible.Button
                         Accessible.name: (ligne.modelData.ouvert ? "Replier " : "Déplier ") + (ligne.modelData.groupe || "")
-                        onClicked: {
-                            const copie = Object.assign({}, racine.replies)
-                            copie[ligne.modelData.groupe] = ligne.modelData.ouvert
-                            racine.replies = copie
+                        focusPolicy: Qt.StrongFocus
+                        onClicked: racine.plier(ligne.modelData.groupe, ligne.modelData.ouvert, ligne.index)
+                        background: Rectangle {
+                            color: "transparent"
+                            border.color: Theme.tampon
+                            border.width: chevron.visualFocus ? 3 : 0
                         }
                         contentItem: Text {
                             text: ligne.modelData.ouvert ? "▾" : "▸"

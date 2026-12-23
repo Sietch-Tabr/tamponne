@@ -176,7 +176,7 @@ Item {
 
                 FeuilleNotice {
                     titre: "La recherche et le registre"
-                    Definition { text: "«\u00a0Lancer la recherche\u00a0» interroge les sources actives en même temps et affiche l'avancement de chacune. Une source injoignable est signalée sans arrêter les autres." }
+                    Definition { text: "«\u00a0Lancer la recherche\u00a0» interroge les sources actives en même temps et affiche l'avancement de chacune\u00a0; «\u00a0Annuler la recherche\u00a0» l'arrête. Une source injoignable est signalée sans arrêter les autres." }
                     Terme { text: "Registre des offres" }
                     Definition { text: "Les offres trouvées, une seule fois même si plusieurs sites les publient. Un clic sur un en-tête de colonne trie. La ligne sous le titre compte les offres inscrites, nouvelles et écartées (grades supérieurs)." }
                     Terme { text: "Filtrer · Nouvelles seulement" }
@@ -231,7 +231,7 @@ Item {
                 FeuilleNotice {
                     titre: "Les réglages"
                     Terme { text: "Avis de mise à jour" }
-                    Definition { text: "Tamponné cherche une nouvelle version à chaque démarrage\u00a0; une pastille sur l'onglet Réglages la signale. «\u00a0Installer et redémarrer\u00a0» l'applique tout de suite, «\u00a0Au prochain lancement\u00a0» plus tard. Si la nouvelle version ne démarre pas, la précédente est remise en place." }
+                    Definition { text: "Tamponné cherche une nouvelle version à chaque démarrage\u00a0; une pastille sur l'onglet Réglages la signale. «\u00a0Installer et redémarrer\u00a0» l'applique tout de suite, «\u00a0Au prochain lancement\u00a0» plus tard (on peut y renoncer d'ici là). Si la nouvelle version ne démarre pas, la précédente est remise en place." }
                     Terme { text: "Raccourci" }
                     Definition { text: "Ajoute Tamponné au menu des applications (question posée au premier lancement). Si le dossier de Tamponné est déplacé, le raccourci se met à jour d'un clic." }
                     Terme { text: "Sauvegarde" }

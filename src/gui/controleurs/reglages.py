@@ -24,6 +24,7 @@ from src.donnees.parametres_sources import (
     sauvegarder_sources_actives,
 )
 from src.gui.presentation import (
+    MESSAGE_ECRITURE,
     TEXTES_RACCOURCI,
     notes_en_html,
     texte_avis_sans_publication,
@@ -36,7 +37,9 @@ from src.gui.travailleurs import TacheReseau, VerificateurMiseAJour
 from src.maj import (
     MESSAGE_INJOIGNABLE,
     ecrire_maj_disponible,
+    effacer_maj_disponible,
     lire_echec,
+    lire_maj_disponible,
     version_locale,
 )
 from src.recherche import export
@@ -125,7 +128,11 @@ class ControleurReglages(QObject):
         if cle not in self._sources:
             return
         self._sources[cle] = not self._sources[cle]
-        sauvegarder_sources_actives(self._sources)
+        try:
+            sauvegarder_sources_actives(self._sources)
+        except OSError:
+            self._sources[cle] = not self._sources[cle]
+            self.erreur_signalee.emit(MESSAGE_ECRITURE)
         self.etat_change.emit()
 
     # --- Affichage ---
@@ -140,7 +147,10 @@ class ControleurReglages(QObject):
     def definir_reduire_animations(self, actif: bool) -> None:
         """Enregistre la préférence « Réduire les animations »."""
         self._reduire_animations = actif
-        sauvegarder_reduire_animations(actif)
+        try:
+            sauvegarder_reduire_animations(actif)
+        except OSError:
+            self.erreur_signalee.emit(MESSAGE_ECRITURE)
         self.etat_change.emit()
 
     # --- Mise à jour ---
@@ -208,16 +218,26 @@ class ControleurReglages(QObject):
             )
         return {
             "disponible": True,
+            "programmee": self._maj_programmee(),
             "numero": f"Avis n° {info['version']}",
             "date": self._date_avis,
             "objet": html.escape(objet, quote=False),
             "notes": notes_en_html(info["notes"] or "Pas de notes de version."),
         }
 
+    def _maj_programmee(self) -> bool:
+        marqueur = lire_maj_disponible()
+        return (
+            marqueur is not None
+            and self._info_maj is not None
+            and marqueur["version"] == self._info_maj["version"]
+        )
+
     avis = Property(dict, _lire_avis, notify=etat_change)
     """Contenu de l'avis de mise à jour : `disponible` faux sans publication
     proposée, `a_jour` vrai seulement si GitHub a confirmé (tampon
-    « À jour ») ; `objet` échappé pour le texte riche."""
+    « À jour »), `programmee` si elle s'installera au prochain lancement ;
+    `objet` échappé pour le texte riche."""
 
     def _lire_pastille(self) -> bool:
         return self._info_maj is not None and not self._avis_lu
@@ -242,8 +262,24 @@ class ControleurReglages(QObject):
         démarrage suivant (marqueur reposé, même pour une version annulée) ;
         la pastille s'efface."""
         if self._info_maj is not None:
-            ecrire_maj_disponible(self._info_maj)
+            try:
+                ecrire_maj_disponible(self._info_maj)
+            except OSError:
+                self.erreur_signalee.emit(MESSAGE_ECRITURE)
+                return
         self._avis_lu = True
+        self.etat_change.emit()
+
+    @Slot()
+    def renoncer_maj(self) -> None:
+        """Déprogramme la mise à jour du prochain lancement ; la pastille
+        revient, l'avis attend de nouveau une décision."""
+        try:
+            effacer_maj_disponible()
+        except OSError:
+            self.erreur_signalee.emit(MESSAGE_ECRITURE)
+            return
+        self._avis_lu = False
         self.etat_change.emit()
 
     @property

@@ -43,7 +43,7 @@ def obtenir_page_recherche(session: Session, url: str) -> PageAPI:
     """Télécharge une page de résultats — le titre contient le total
     annoncé (`"... (N offres, page P) ..."`)."""
     html = session.lire(url).texte()
-    title_m = re.search(r"<title>(.*?)</title>", html, re.S)
+    title_m = re.search(r"<title>(.*?)</title>", html, re.DOTALL)
     return {"html": html, "title": title_m.group(1).strip() if title_m else ""}
 
 
@@ -69,5 +69,5 @@ def envoyer_recherche(session: Session, champs: dict[str, str]) -> PageAPI:
     des résultats (même forme que `obtenir_page_recherche`)."""
     url = construire_url_recherche()
     html = session.lire(url, champs).texte()
-    title_m = re.search(r"<title>(.*?)</title>", html, re.S)
+    title_m = re.search(r"<title>(.*?)</title>", html, re.DOTALL)
     return {"html": html, "title": title_m.group(1).strip() if title_m else ""}

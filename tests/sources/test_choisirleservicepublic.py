@@ -1,7 +1,8 @@
 """Tests pour src/sources/choisirleservicepublic/__init__.py."""
 
-import pytest
 from unittest.mock import Mock
+
+import pytest
 
 import src.sources.choisirleservicepublic as source
 from src.sources.choisirleservicepublic.extraction import (

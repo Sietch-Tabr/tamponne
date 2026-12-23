@@ -8,6 +8,8 @@ Menu {
     id: racine
 
     property bool disponible: true
+    property bool archivePresente: false
+    property bool peutAjouter: true
 
     signal voirOffre()
     signal voirArchive()
@@ -42,7 +44,8 @@ Menu {
         rightPadding: 14
         contentItem: Text {
             text: entree.text
-            color: entree.highlighted ? Theme.surligneTexte
+            color: !entree.enabled ? Theme.encre2
+                 : entree.highlighted ? Theme.surligneTexte
                  : (entree.text === "Supprimer" ? Theme.rouge : Theme.encre)
             font.family: Theme.policeTexte
             font.pixelSize: 16
@@ -55,6 +58,7 @@ Menu {
 
     Action {
         text: racine.disponible ? "Voir l'offre" : "Archive PDF"
+        enabled: racine.disponible || racine.archivePresente
         onTriggered: racine.disponible ? racine.voirOffre() : racine.voirArchive()
     }
     Action {
@@ -63,7 +67,7 @@ Menu {
     }
     Action {
         text: "Ajouter un événement"
-        enabled: racine.disponible
+        enabled: racine.peutAjouter
         onTriggered: racine.ajouterEvenement()
     }
     MenuSeparator {

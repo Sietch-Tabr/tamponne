@@ -1,6 +1,6 @@
 [project]
 name = "tamponne"
-version = "1.7.15"
+version = "1.7.16"
 requires-python = ">=3.15"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
@@ -36,6 +36,10 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+# Règles par défaut de la version de ruff figée dans la CI (`ci.yml`).
+[tool.ruff]
+src = ["."]
 
 [tool.mypy]
 python_version = "3.15"

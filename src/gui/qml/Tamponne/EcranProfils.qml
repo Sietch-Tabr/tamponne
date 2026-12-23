@@ -43,6 +43,20 @@ Item {
         onConfirme: if (action) action()
     }
 
+    DialogueAvis {
+        id: avisErreur
+        titre: "Opération impossible"
+        alerte: true
+    }
+
+    Connections {
+        target: racine.profils
+        function onAction_echouee(message: string) {
+            avisErreur.message = message
+            avisErreur.open()
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 28

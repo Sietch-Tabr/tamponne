@@ -33,8 +33,8 @@ ApplicationWindow {
 
     width: 1280
     height: 900
-    minimumWidth: 900
-    minimumHeight: 600
+    minimumWidth: 1180
+    minimumHeight: 700
     visible: true
     title: "Tamponné"
     color: Theme.bureau

@@ -21,12 +21,12 @@ from typing import cast
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QRect, Qt, QUrl  # noqa: E402
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter  # noqa: E402
-from PySide6.QtQuick import QQuickWindow  # noqa: E402
-from shiboken6 import Shiboken  # noqa: E402
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QRect, Qt, QUrl
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter
+from PySide6.QtQuick import QQuickWindow
+from shiboken6 import Shiboken
 
-from outils import donnees_demo  # noqa: E402
+from outils import donnees_demo
 from src.donnees import parametres_affichage, parametres_sources
 from src.systeme import raccourci
 
@@ -122,7 +122,7 @@ def exporter_maquette(fichier: str, nuit: bool) -> str:
         .replace("{{libelleLampe}}", "Bureau de jour" if nuit else "Bureau de nuit")
     )
     page = page.replace('<script src="./support.js"></script>', "")
-    page = re.sub(r'<script type="text/x-dc".*?</script>', "", page, flags=re.S)
+    page = re.sub(r'<script type="text/x-dc".*?</script>', "", page, flags=re.DOTALL)
     page = re.sub(r"<link[^>]*fonts\.(googleapis|gstatic)\.com[^>]*>", "", page)
     return page.replace("</head>", _POLICES_LOCALES + "</head>", 1)
 

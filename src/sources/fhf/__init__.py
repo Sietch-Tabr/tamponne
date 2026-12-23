@@ -9,8 +9,8 @@ donne exactement les offres de ses établissements, sans lire aucune fiche.
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-from src.sources import reseau
 from src.filtres import libelle_lieu, numeros_departements
+from src.sources import reseau
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
 from src.sources.fhf.api import (
     DEPARTEMENTS_SITE,

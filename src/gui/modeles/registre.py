@@ -68,9 +68,7 @@ class ModeleRegistre(ModeleOffres):
             return reformater_date(offre["date"]) if offre["date"] else "—"
         return offre.get("source") or SOURCE_PAR_DEFAUT
 
-    def data(  # noqa: PLR0911 - une valeur par rôle Qt
-        self, index: _Index, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> Any:
+    def data(self, index: _Index, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
         if not index.isValid():
             return None
         ligne, colonne = index.row(), index.column()

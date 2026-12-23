@@ -16,9 +16,10 @@ import os
 import re
 import shutil
 import tempfile
-lazy import zipfile
+import zlib
 from datetime import datetime
 from pathlib import Path
+lazy import zipfile
 
 from src.donnees import (
     cache,
@@ -221,6 +222,12 @@ def importer_donnees(source: Path) -> None:
     except (zipfile.BadZipFile, OSError) as erreur:
         raise ErreurSauvegarde(
             "Ce fichier n'est pas une sauvegarde de Tamponné."
+        ) from erreur
+    except (RuntimeError, zlib.error) as erreur:
+        # Archive chiffrée, compression inconnue ou données altérées.
+        raise ErreurSauvegarde(
+            "Cette sauvegarde est illisible (endommagée ou protégée par un "
+            "mot de passe)."
         ) from erreur
 
 

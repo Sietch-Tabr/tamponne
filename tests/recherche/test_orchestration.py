@@ -11,6 +11,7 @@ import pytest
 from src.donnees import cache, parametres_sources, profils
 from src.recherche import orchestration
 from src.recherche.orchestration import (
+    RechercheAnnulee,
     RechercheImpossible,
     criteres_ignores,
     post_traiter_resultats,
@@ -763,3 +764,52 @@ def test_post_traiter_resultats_distingue_les_offres_sans_reference() -> None:
     resultat = orchestration.post_traiter_resultats(offres, [], True, None)
 
     assert [o["reference"] for o in resultat["offres"]] == ["offre-1", "offre-2"]
+
+
+def test_rechercher_previent_quand_une_source_est_tronquee(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Plafond de pages d'une source secondaire : dit, jamais silencieux."""
+    monkeypatch.setattr(
+        ChoisirLeServicePublic,
+        "rechercher",
+        Mock(return_value=([_offre("O1")], 1, False)),
+    )
+    monkeypatch.setattr(
+        EmploiTerritorial,
+        "rechercher",
+        Mock(return_value=([_offre("O2", "Territorial")], 40, True)),
+    )
+    _, avertissements, _ = _executer({})
+    assert len(avertissements) == 1
+    assert "liste incomplète" in avertissements[0]
+
+
+def test_rechercher_annulee_n_interroge_plus_les_pages_suivantes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    annulation = threading.Event()
+    lues: list[int] = []
+
+    def _csp(appel: Appel) -> Resultat:
+        assert appel.on_page is not None
+        for page in range(1, 6):
+            lues.append(page)
+            if page == 2:
+                annulation.set()
+            appel.on_page(page, 5)
+        return [_offre("O1")], 5, False
+
+    monkeypatch.setattr(
+        ChoisirLeServicePublic, "rechercher", SourceFactice(_csp).rechercher
+    )
+    monkeypatch.setattr(
+        EmploiTerritorial, "rechercher", Mock(return_value=([_offre("O2")], 1, False))
+    )
+    avertissements: list[str] = []
+    with pytest.raises(RechercheAnnulee):
+        rechercher_toutes_sources(
+            {}, {}, on_avertissement=avertissements.append, annulation=annulation
+        )
+    assert lues == [1, 2]
+    assert avertissements == []

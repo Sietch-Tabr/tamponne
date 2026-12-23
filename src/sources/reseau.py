@@ -14,9 +14,9 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any, NamedTuple
 from urllib.parse import unquote, urlencode, urljoin, urlsplit
+lazy import urllib.request
 
 lazy import truststore
-lazy import urllib.request
 lazy import urllib3
 
 DELAI = 30

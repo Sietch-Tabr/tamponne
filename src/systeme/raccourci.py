@@ -17,10 +17,10 @@ import os
 import plistlib
 import shlex
 import shutil
-lazy import subprocess
 import sys
 from pathlib import Path
 from typing import Literal
+lazy import subprocess
 
 from src.chemins import DATA, RACINE
 from src.utils import ecriture_atomique

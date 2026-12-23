@@ -6,13 +6,13 @@ import QtQuick
     bureau de nuit), seule source des couleurs de l'interface : le code
     Python n'en connaît aucune. Valeurs reprises à l'identique de la
     maquette validée ; toute nouvelle paire texte/fond doit être ajoutée
-    au test de contraste (tests/test_gui_qml_theme.py).
+    au test de contraste (tests/gui/qml/test_theme.py).
 */
 QtObject {
     id: theme
 
     /*! Mode choisi dans Réglages : "auto", "clair" ou "sombre"
-        (voir src/parametres_affichage.py). */
+        (voir src/donnees/parametres_affichage.py). */
     property string mode: "auto"
 
     /*! Désactive les inclinaisons animées des boutons tampons (réglage
@@ -22,9 +22,6 @@ QtObject {
     // Un schéma système inconnu donne le bureau de nuit, comme l'ancien thème.
     readonly property bool nuit: mode === "sombre"
         || (mode === "auto" && Application.styleHints.colorScheme !== Qt.ColorScheme.Light)
-
-    readonly property bool contrasteEleve:
-        Application.styleHints.accessibility.contrastPreference === Qt.HighContrast
 
     // Bureau, chemise kraft et onglets d'intercalaire
     readonly property color bureau: nuit ? "#0F1512" : "#23302A"

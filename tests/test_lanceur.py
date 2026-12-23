@@ -376,7 +376,9 @@ def test_signaler_note_le_message_dans_le_journal(
     lanceur.signaler("Mise à jour annulée.")
     contenu = lanceur.CHEMIN_JOURNAL.read_text(encoding="utf-8")
     assert re.search(
-        r"^\d\d:\d\d:\d\d ERREUR lanceur\u00a0: Mise à jour annulée\.$", contenu, re.M
+        r"^\d\d:\d\d:\d\d ERREUR lanceur\u00a0: Mise à jour annulée\.$",
+        contenu,
+        re.MULTILINE,
     )
 
 
@@ -532,9 +534,8 @@ def verrou(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def test_instance_unique_refuse_un_second_lanceur_puis_se_libere() -> None:
     with lanceur.instance_unique():
         assert not lanceur.verrou_libre()
-        with pytest.raises(lanceur.DejaLance):
-            with lanceur.instance_unique():
-                pass
+        with pytest.raises(lanceur.DejaLance), lanceur.instance_unique():
+            pass
     assert lanceur.verrou_libre()
 
 

@@ -201,6 +201,13 @@ Item {
                         }
 
                         Paragraphe {
+                            objectName: "avisProgramme"
+                            visible: racine.avis.programmee === true
+                            text: "<b>Programmée\u00a0:</b> elle s'installera au prochain lancement de Tamponné."
+                            lineHeight: 16 * 1.5
+                        }
+
+                        Paragraphe {
                             // Cause et action quand la vérification a échoué.
                             visible: (racine.avis.explication ?? "") !== ""
                             text: racine.avis.explication ?? ""
@@ -308,8 +315,8 @@ Item {
                                     id: boutonReporter
                                     objectName: "boutonReporter"
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: "Au prochain lancement"
-                                    onClicked: racine.reglages.reporter_maj()
+                                    text: racine.avis.programmee ? "Ne plus l'installer" : "Au prochain lancement"
+                                    onClicked: racine.avis.programmee ? racine.reglages.renoncer_maj() : racine.reglages.reporter_maj()
                                 }
                             }
                         }

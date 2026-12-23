@@ -13,9 +13,9 @@ from PySide6.QtCore import (
     Property,
     QModelIndex,
     QObject,
+    Qt,
     QThread,
     QUrl,
-    Qt,
     Signal,
     Slot,
 )
@@ -47,17 +47,23 @@ from src.filtres import (
 )
 from src.gui.modeles.offres import ProxyOffres
 from src.gui.modeles.registre import ModeleRegistre
-from src.gui.presentation import contenu_detail, libelle_selection, resume_registre
+from src.gui.presentation import (
+    MESSAGE_ECRITURE,
+    contenu_detail,
+    libelle_selection,
+    resume_registre,
+)
 from src.gui.travailleurs import MESSAGE_INATTENDU, TacheReseau, TravailleurRecherche
 from src.recherche.export import exporter_html
 from src.recherche.orchestration import post_traiter_resultats
+from src.sources import reseau
 from src.sources.choisirleservicepublic import MAX_PAGES
 from src.sources.detail import recuperer_detail_offre
-from src.sources import reseau
 from src.types import DetailOffre, FiltresRecherche, Offre, Organisations, Profil
 
 journal = logging.getLogger(__name__)
 
+LIBELLE_ANNULATION = "Annulation…"
 INDIFFERENTE = "Indifférente"
 
 
@@ -159,6 +165,7 @@ class ControleurRecherche(QObject):
         self._filtres_lances: FiltresRecherche = {}
         self._edition = False
         self._phase = "vide"
+        self._annulation = False
         self._resume = ""
         self._erreur = ""
         self._avertissements: list[str] = []
@@ -166,7 +173,6 @@ class ControleurRecherche(QObject):
         self._pages: dict[str, tuple[int, int]] = {}
         self._pages_liste: dict[str, int] = {}
         self._nb_nouvelles = 0
-        self._nb_pages = 1
         self._ligne_selectionnee = -1
         self._thread: QThread | None = None
         self._travailleur: TravailleurRecherche | None = None
@@ -196,6 +202,8 @@ class ControleurRecherche(QObject):
         return self._phase
 
     def _lire_texte_bouton(self) -> str:
+        if self._annulation:
+            return LIBELLE_ANNULATION
         if self._thread is not None:
             pages, total = self._totaux_pages()
             if total <= 1:
@@ -204,9 +212,14 @@ class ControleurRecherche(QObject):
         return LIBELLE_MODIFIER if self._edition else LIBELLE_LANCER
 
     def _lire_statut(self) -> str:
+        if self._annulation:
+            return LIBELLE_ANNULATION
         pages, total = self._totaux_pages()
         suffixe = f" {self._unite_progression()} {pages}/{total}" if total > 1 else ""
         return f"Recherche en cours…{suffixe}"
+
+    def _lire_annulation(self) -> bool:
+        return self._annulation
 
     def _lire_avancement(self) -> list[dict[str, str]]:
         return [{"nom": nom, "etat": etat} for nom, etat in self._sources.items()]
@@ -268,6 +281,8 @@ class ControleurRecherche(QObject):
     modele = Property(QObject, _lire_modele, constant=True)
     """Registre trié et filtré (`ProxyOffres` sur `ModeleRegistre`)."""
     phase = Property(str, _lire_phase, notify=etat_change)
+    annulation = Property(bool, _lire_annulation, notify=etat_change)
+    """Vrai entre la demande d'annulation et l'arrêt des lectures en cours."""
     """« vide », « en_cours », « resultats », « aucun » ou « erreur »."""
     texte_bouton = Property(str, _lire_texte_bouton, notify=progression_change)
     statut = Property(str, _lire_statut, notify=progression_change)
@@ -489,7 +504,13 @@ class ControleurRecherche(QObject):
         if nom in charger_profils():
             return "Une demande porte déjà ce nom."
         filtres = self.construire_filtres()
-        ajouter_profil(nom, cast(Profil, {**filtres, "label": intitule.strip() or nom}))
+        try:
+            ajouter_profil(
+                nom, cast(Profil, {**filtres, "label": intitule.strip() or nom})
+            )
+        except OSError:
+            journal.exception("Demande non enregistrée")
+            return MESSAGE_ECRITURE
         return ""
 
     # --- Recherche ---
@@ -531,6 +552,7 @@ class ControleurRecherche(QObject):
         self._avertissements = []
         self._erreur = ""
         self._phase = "en_cours"
+        self._annulation = False
 
         self._thread = QThread()
         self._travailleur = TravailleurRecherche(filtres, self._orgas_cache)
@@ -546,9 +568,26 @@ class ControleurRecherche(QObject):
         self._travailleur.erreur.connect(self._on_erreur)
         self._travailleur.resultat.connect(self._thread.quit)
         self._travailleur.erreur.connect(self._thread.quit)
+        self._travailleur.annulee.connect(self._on_annulee)
+        self._travailleur.annulee.connect(self._thread.quit)
         self._thread.finished.connect(self._on_thread_termine)
         self._tout_change()
         self._thread.start()
+
+    @Slot()
+    def annuler(self) -> None:
+        """Abandonne la recherche en cours, dès la fin des lectures déjà
+        parties ; sans effet si rien ne tourne."""
+        if self._travailleur is None or self._phase != "en_cours":
+            return
+        self._annulation = True
+        self._travailleur.annuler()
+        self._tout_change()
+
+    def _on_annulee(self) -> None:
+        self._avertissements = []
+        self._phase = "annulee"
+        self._tout_change()
 
     def _on_source_en_cours(self, nom: str) -> None:
         self._sources[nom] = "en cours…"
@@ -596,7 +635,6 @@ class ControleurRecherche(QObject):
             offres, self._grades, self._grades_superieurs, profil
         )
         self._nb_nouvelles = len(resultat["nouvelles"])
-        self._nb_pages = nb_pages
         self._proxy.definir_nouvelles_seulement(False)
         self._modele.definir_offres(resultat["offres"], resultat["nouvelles"])
         self._ligne_selectionnee = -1
@@ -628,6 +666,7 @@ class ControleurRecherche(QObject):
             self._thread.wait()
         self._thread = None
         self._travailleur = None
+        self._annulation = False
         self._tout_change()
 
     def remplacer_organisations(self, organisations: Organisations) -> None:
@@ -651,6 +690,8 @@ class ControleurRecherche(QObject):
                 thread.quit()
                 thread.wait()
         if self._thread is not None and self._thread.isRunning():
+            if self._travailleur is not None:
+                self._travailleur.annuler()
             reseau.interrompre()
             self._thread.quit()
             self._thread.wait()
@@ -908,12 +949,18 @@ class ControleurRecherche(QObject):
         """Exporte le registre affiché (tri et filtres compris) en HTML.
 
         Returns:
-            `{chemin, nombre}` du fichier produit.
+            `{chemin, nombre}` du fichier produit, vide si l'écriture échoue
+            (`action_echouee`).
         """
         offres = self._proxy.offres_visibles()
         # Critères de la recherche affichée, même si le formulaire a changé depuis.
         resume = resumer_filtres(self._filtres_lances)
-        chemin = exporter_html(offres, resume, self._nb_pages, self._profil_lance)
+        try:
+            chemin = exporter_html(offres, resume, self._profil_lance)
+        except OSError:
+            journal.exception("Export du registre impossible")
+            self.action_echouee.emit(MESSAGE_ECRITURE)
+            return {}
         return {"chemin": str(chemin), "nombre": len(offres)}
 
     @Slot(str)

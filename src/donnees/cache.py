@@ -174,6 +174,14 @@ def _purger_offres_absentes(
         del cache_profil[ref]
 
 
+def oublier_offres_profil(nom_profil: str) -> None:
+    """Retire les offres vues d'un profil supprimé : un profil recréé sous le
+    même nom repart de zéro."""
+    toutes = _charger_offres()
+    if toutes.pop(nom_profil, None) is not None:
+        ecriture_atomique(CHEMIN_OFFRES, toutes)
+
+
 def maj_cache_offres(nom_profil: str, offres_fraiches: list[Offre]) -> set[str]:
     """Met à jour le cache des offres pour un profil.
 
