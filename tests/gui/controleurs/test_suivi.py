@@ -1,7 +1,9 @@
 """Tests de src/gui/controleurs/suivi.py : dossiers exposés au QML,
 vérification en arrière-plan (QThread) et actions."""
 
+import threading
 from datetime import date
+from typing import cast
 from unittest.mock import Mock
 
 import pytest
@@ -18,6 +20,8 @@ from src.gui.controleurs.suivi import (
     nombre_dossiers,
     titre_ecran,
 )
+from src.gui.presentation import MESSAGE_ECRITURE
+from src.sources import reseau
 from src.types import Candidature
 
 
@@ -356,3 +360,55 @@ def test_verifier_offres_revoit_aussi_les_dossiers_ouverts_marques_depublies(
 
     assert len(verifiees) == 2
     assert candidatures.charger_candidatures()["REF-A"]["disponible"] is True
+
+
+@pytest.mark.usefixtures("qapp")
+def test_arreter_abandonne_les_offres_restantes(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Quitter n'attend que l'offre en cours de lecture, pas toutes les autres."""
+    _sauver(*(_candidature(f"T{i}") for i in range(5)))
+    lues: list[str] = []
+    debut, suite = threading.Event(), threading.Event()
+
+    def verifier(url: str) -> bool:
+        lues.append(url)
+        debut.set()
+        suite.wait(5)
+        return True
+
+    monkeypatch.setattr(travailleurs, "verifier_disponibilite", verifier)
+    monkeypatch.setattr(reseau, "interrompre", suite.set)
+    controleur = ControleurSuivi()
+    controleur.verifier_offres()
+    qtbot.waitUntil(debut.is_set)
+    controleur.arreter()
+    assert len(lues) == 1
+
+
+@pytest.mark.usefixtures("qapp", "deux_dossiers")
+def test_ecriture_refusee_est_signalee(
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    controleur = ControleurSuivi()
+    reference = next(iter(candidatures.charger_candidatures()))
+    monkeypatch.setattr(
+        candidatures, "ecriture_atomique", Mock(side_effect=OSError("disque plein"))
+    )
+    assert (
+        controleur.ajouter_evenement(reference, "relance", "2026-12-20", "")
+        == MESSAGE_ECRITURE
+    )
+    with qtbot.waitSignal(controleur.action_echouee) as signal:
+        controleur.supprimer(reference)
+    assert signal.args == [MESSAGE_ECRITURE]
+
+
+@pytest.mark.usefixtures("qapp", "deux_dossiers")
+def test_detail_tolere_un_dossier_importe_incomplet() -> None:
+    dossiers = candidatures.charger_candidatures()
+    reference = next(iter(dossiers))
+    incomplet = cast(dict[str, object], dossiers[reference])
+    del incomplet["detail"], incomplet["offre_localisation"]
+    candidatures.sauvegarder_candidatures(dossiers)
+    assert ControleurSuivi().detail(reference)["description"] == ""

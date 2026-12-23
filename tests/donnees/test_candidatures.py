@@ -546,3 +546,14 @@ def test_suivre_offre_hors_ligne_garde_la_fiche_deja_enregistree(
 
     dossier = candidatures.charger_candidatures()["ref-1"]
     assert dossier["detail"]["description"] == "fiche gardée"
+
+
+def test_generer_archive_pdf_refuse_une_page_html(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Page de maintenance servie à la place du PDF : pas d'archive trompeuse."""
+    monkeypatch.setattr(
+        candidatures, "telecharger_binaire", Mock(return_value=b"<html></html>")
+    )
+    assert not candidatures.generer_archive_pdf("ref-1", _PAGE_AVEC_LIEN_PDF)
+    assert not candidatures.chemin_archive_pdf("ref-1").exists()

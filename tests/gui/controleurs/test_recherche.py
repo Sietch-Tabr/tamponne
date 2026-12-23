@@ -2,6 +2,7 @@
 (aucun appel réseau) : formulaire, recherche en QThread, registre,
 classement en profil, mode édition et actions sur une offre."""
 
+import threading
 import time
 from collections.abc import Iterator
 from datetime import date
@@ -758,3 +759,35 @@ def test_arreter_pendant_une_recherche_interrompt_les_attentes(
 
     assert time.monotonic() - debut < 5
     assert not reseau._arret.is_set()
+
+
+def test_annuler_abandonne_la_recherche_puis_permet_de_relancer(
+    controleur: ControleurRecherche, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    debut, suite = threading.Event(), threading.Event()
+
+    def _csp(appel: Appel) -> Resultat:
+        debut.set()
+        suite.wait(5)
+        assert appel.on_page is not None
+        appel.on_page(1, 2)
+        return [_offre("O1", "Attaché")], 1, False
+
+    monkeypatch.setattr(
+        ChoisirLeServicePublic, "rechercher", SourceFactice(_csp).rechercher
+    )
+    controleur.annuler()
+    assert controleur.property("phase") == "vide"
+    controleur.lancer()
+    qtbot.waitUntil(debut.is_set)
+    controleur.annuler()
+    assert controleur.property("annulation") is True
+    assert controleur.property("statut") == "Annulation…"
+    suite.set()
+    _attendre(controleur, qtbot)
+    qtbot.waitUntil(lambda: controleur.property("annulation") is False)
+    assert controleur.property("phase") == "annulee"
+
+    controleur.lancer()
+    _attendre(controleur, qtbot)
+    assert controleur.property("phase") == "resultats"

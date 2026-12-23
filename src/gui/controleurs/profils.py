@@ -1,6 +1,7 @@
 """Écran Profils côté Python : fiches de recherche exposées au QML,
 suppression, duplication et demande de lancement."""
 
+import logging
 from collections.abc import Mapping
 from typing import Any, Final
 
@@ -16,9 +17,12 @@ from PySide6.QtCore import (
     Slot,
 )
 
+from src.donnees.cache import oublier_offres_profil
 from src.donnees.profils import charger_profils, dupliquer_profil, supprimer_profil
-from src.gui.presentation import lignes_fiche, texte_nombre_fiches
+from src.gui.presentation import MESSAGE_ECRITURE, lignes_fiche, texte_nombre_fiches
 from src.types import Profil
+
+journal = logging.getLogger(__name__)
 
 type _Index = QModelIndex | QPersistentModelIndex
 
@@ -72,6 +76,8 @@ class ControleurProfils(QObject):
     etat_change = Signal()
     lancement_demande = Signal(str)
     """Nom du profil à lancer dans l'écran Recherche."""
+    action_echouee = Signal(str)
+    """Suppression impossible : message à afficher."""
     modification_demandee = Signal(str)
     """Nom du profil à ouvrir en édition dans l'écran Recherche."""
 
@@ -136,13 +142,22 @@ class ControleurProfils(QObject):
             return "Une demande porte déjà ce nom."
         if nom not in profils:
             return "La demande d'origine n'existe plus."
-        dupliquer_profil(nom, nouveau_nom, intitule.strip() or None)
+        try:
+            dupliquer_profil(nom, nouveau_nom, intitule.strip() or None)
+        except OSError:
+            journal.exception("Copie de la demande non enregistrée")
+            return MESSAGE_ECRITURE
         self.rafraichir()
         return ""
 
     @Slot(str)
     def supprimer(self, nom: str) -> None:
-        """Supprime la fiche."""
+        """Supprime la fiche et les offres déjà vues pour elle."""
         if nom in charger_profils():
-            supprimer_profil(nom)
+            try:
+                supprimer_profil(nom)
+                oublier_offres_profil(nom)
+            except OSError:
+                journal.exception("Suppression de la demande non enregistrée")
+                self.action_echouee.emit(MESSAGE_ECRITURE)
         self.rafraichir()

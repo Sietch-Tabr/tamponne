@@ -1,13 +1,16 @@
 """Tests de src/gui/controleurs/profils.py : fiches exposées au QML et
 actions de l'écran Profils."""
 
+from typing import cast
+
 import pytest
 from PySide6.QtCore import QModelIndex
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
-from src.donnees import profils
+from src.donnees import cache, profils
 from src.gui.controleurs.profils import ControleurProfils, ModeleFiches
+from src.types import Offre
 
 
 @pytest.fixture
@@ -109,3 +112,13 @@ def test_rafraichir_memes_fiches_met_a_jour_sans_reinitialiser(
     ):
         controleur.rafraichir()
     assert _valeur(controleur, 1, b"intitule") == "Achats hospitaliers"
+
+
+@pytest.mark.usefixtures("qapp", "deux_fiches")
+def test_supprimer_oublie_les_offres_deja_vues() -> None:
+    """Une demande recréée sous le même nom marque de nouveau ses offres."""
+    nom = next(iter(profils.charger_profils()))
+    offre = cast(Offre, {"reference": "A1"})
+    assert cache.maj_cache_offres(nom, [offre]) == {"A1"}
+    ControleurProfils().supprimer(nom)
+    assert cache.maj_cache_offres(nom, [offre]) == {"A1"}

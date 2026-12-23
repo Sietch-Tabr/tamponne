@@ -5,10 +5,12 @@ locales à chaque installation (pas de synchronisation entre
 utilisateurs).
 """
 
+import functools
 import json
 import logging
 import re
-from collections.abc import Mapping
+import threading
+from collections.abc import Callable, Mapping
 from datetime import date
 from pathlib import Path
 from typing import Final
@@ -64,6 +66,9 @@ def _extraire_url_pdf(page_html: str) -> str:
     return valider_url(str(lien.get("href", "")), URL_BASE, DOMAINE)
 
 
+SIGNATURE_PDF = b"%PDF-"
+
+
 def generer_archive_pdf(reference: str, page_html: str) -> bool:
     """Télécharge et archive le PDF officiel de la fiche de poste.
 
@@ -77,14 +82,17 @@ def generer_archive_pdf(reference: str, page_html: str) -> bool:
     try:
         contenu = telecharger_binaire(url_pdf)
     except RuntimeError:
-        journal.warning("Échec de téléchargement du PDF (%s).", url_pdf)
+        journal.warning("Échec de téléchargement du PDF de la fiche.")
+        return False
+    if not contenu.startswith(SIGNATURE_PDF):
+        journal.warning("Le lien PDF ne donne pas un PDF, archive non générée.")
         return False
 
     chemin = chemin_archive_pdf(reference)
     try:
         ecriture_atomique_octets(chemin, contenu)
     except OSError:
-        journal.warning("Échec d'écriture de l'archive PDF (%s).", chemin)
+        journal.warning("Échec d'écriture de l'archive PDF.")
         return False
     return True
 
@@ -106,6 +114,21 @@ TYPES_EVENEMENT: Final[Mapping[str, str]] = {
 # Types d'événement au-delà desquels une relance n'a plus de sens
 # (issue déjà connue : la candidature est close, positivement ou non).
 _TYPES_CLOTURANTS = frozenset({"reponse_positive", "refus"})
+
+
+_VERROU = threading.RLock()
+
+
+def _exclusif[**P, R](fonction: Callable[P, R]) -> Callable[P, R]:
+    """Une modification de candidatures.json à la fois : le suivi d'une offre
+    s'enregistre depuis un autre fil que les actions de l'écran Suivi."""
+
+    @functools.wraps(fonction)
+    def enveloppe(*args: P.args, **kwargs: P.kwargs) -> R:
+        with _VERROU:
+            return fonction(*args, **kwargs)
+
+    return enveloppe
 
 
 def charger_candidatures() -> dict[str, Candidature]:
@@ -131,6 +154,7 @@ def sauvegarder_candidatures(candidatures: dict[str, Candidature]) -> None:
     ecriture_atomique(CHEMIN_CANDIDATURES, candidatures)
 
 
+@_exclusif
 def ajouter_candidature(
     reference: str,
     offre_titre: str,
@@ -214,6 +238,7 @@ def suivre_offre(offre: Offre) -> None:
     )
 
 
+@_exclusif
 def ajouter_evenement(
     reference: str,
     type_evenement: str,
@@ -248,6 +273,7 @@ def evenement_en_double(
     )
 
 
+@_exclusif
 def modifier_evenement(
     reference: str,
     indice: int,
@@ -264,6 +290,7 @@ def modifier_evenement(
     sauvegarder_candidatures(candidatures)
 
 
+@_exclusif
 def supprimer_evenement(reference: str, indice: int) -> None:
     """Retire l'événement `indice` (position dans l'historique enregistré)."""
     candidatures = charger_candidatures()
@@ -274,6 +301,7 @@ def supprimer_evenement(reference: str, indice: int) -> None:
     sauvegarder_candidatures(candidatures)
 
 
+@_exclusif
 def supprimer_candidature(reference: str) -> None:
     """Arrête le suivi d'une candidature et supprime son archive PDF
     éventuelle (pas d'orphelin laissé dans data/archives/)."""
@@ -310,6 +338,7 @@ def dernier_evenement(candidature: Candidature) -> EvenementCandidature | None:
     return sorted(historique, key=lambda e: e["date"])[-1]  # noqa: FURB192
 
 
+@_exclusif
 def marquer_disponibilite(reference: str, disponible: bool) -> None:
     """Persiste le résultat d'une vérification de disponibilité. La date de
     dépublication est celle de la première vérification qui la constate."""

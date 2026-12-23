@@ -171,8 +171,9 @@ class SourceOffres(Protocol):
             Tuple ``(offres, nb_pages, arret_anticipe)`` où ``nb_pages``
             est le nombre de pages annoncé par la source (peut dépasser
             le nombre de pages effectivement chargées si la source plafonne),
-            et ``arret_anticipe`` indique un arrêt avant la fin (page vide
-            ou boucle détectée).
+            et ``arret_anticipe`` indique des offres non chargées (page vide,
+            boucle détectée ou plafond de pages ; pour choisirleservicepublic,
+            le plafond se lit dans ``nb_pages``).
         """
         ...
 

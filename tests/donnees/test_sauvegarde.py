@@ -3,7 +3,9 @@ fichiers qui ne sont pas des sauvegardes intactes."""
 
 import json
 import zipfile
+import zlib
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -232,3 +234,19 @@ def test_importer_donnees_entree_mal_formee_refuse_la_sauvegarde(
     source = _zip(tmp_path / "mal.zip", {"manifeste.json": MANIFESTE, nom: contenu})
     with pytest.raises(ErreurSauvegarde, match="endommagée"):
         importer_donnees(source)
+
+
+@pytest.mark.parametrize(
+    "panne",
+    [RuntimeError("encrypted"), NotImplementedError("méthode"), zlib.error("x")],
+)
+def test_importer_archive_illisible_donne_un_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, panne: Exception
+) -> None:
+    """Mot de passe, compression inconnue ou octets altérés : jamais une erreur
+    brute, et rien n'est remplacé."""
+    source = _zip(tmp_path / "s.zip", {sauvegarde.NOM_MANIFESTE: "{}"})
+    monkeypatch.setattr(zipfile.ZipFile, "read", Mock(side_effect=panne))
+    with pytest.raises(ErreurSauvegarde, match="illisible"):
+        importer_donnees(source)
+    assert not sauvegarde.chemin_copie_securite().exists()

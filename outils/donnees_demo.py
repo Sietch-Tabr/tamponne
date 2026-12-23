@@ -218,6 +218,7 @@ def remplir_registre(recherche: QObject) -> None:
     )
     controleur._phase = "resultats"
     controleur.selectionner(1)
+    controleur._tout_change()
 
 
 def poser_avis(reglages: controleur_reglages.ControleurReglages) -> None:

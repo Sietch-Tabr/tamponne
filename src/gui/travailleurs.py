@@ -7,12 +7,18 @@ sur le bon thread.
 """
 
 import logging
+import threading
 from collections.abc import Callable
+from urllib.parse import urlsplit
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QThread, Signal
 
 from src.maj import VerificationImpossible, verifier_derniere_publication
-from src.recherche.orchestration import RechercheImpossible, rechercher_toutes_sources
+from src.recherche.orchestration import (
+    RechercheAnnulee,
+    RechercheImpossible,
+    rechercher_toutes_sources,
+)
 from src.sources.detail import verifier_disponibilite
 from src.types import Candidature, FiltresRecherche, Organisations
 
@@ -38,6 +44,8 @@ class TravailleurRecherche(QObject):
     fiches = Signal(str, int, int)
     """(nom affiché de la source, fiches lues, nb fiches à lire)."""
     resultat = Signal(list, int, bool)
+    annulee = Signal()
+    """Recherche abandonnée après `annuler`."""
     erreur = Signal(str)
     avertissement = Signal(str)
     """Émis pour chaque source active en échec, sans interrompre les autres."""
@@ -54,6 +62,11 @@ class TravailleurRecherche(QObject):
         super().__init__()
         self._filtres = filtres
         self._orgas_cache = orgas_cache
+        self._annulation = threading.Event()
+
+    def annuler(self) -> None:
+        """Abandonne la recherche ; appelable depuis un autre fil."""
+        self._annulation.set()
 
     def executer(self) -> None:
         """Slot à connecter à `QThread.started` — tourne dans le thread
@@ -70,7 +83,11 @@ class TravailleurRecherche(QObject):
                 on_avertissement=self.avertissement.emit,
                 on_echec_source=self.echec_source.emit,
                 on_offres_source=self.offres_source.emit,
+                annulation=self._annulation,
             )
+        except RechercheAnnulee:
+            self.annulee.emit()
+            return
         except RechercheImpossible as erreur:
             journal.error("Recherche impossible\u00a0: %s", erreur)
             self.erreur.emit(str(erreur))
@@ -80,6 +97,11 @@ class TravailleurRecherche(QObject):
             self.erreur.emit(MESSAGE_INATTENDU)
             return
         self.resultat.emit(offres, nb_pages, arret_anticipe)
+
+
+def _site(url: str) -> str:
+    """Site d'une offre, seule part de son adresse notée dans le journal."""
+    return urlsplit(url).hostname or "site inconnu"
 
 
 class VerificateurDisponibilite(QObject):
@@ -104,16 +126,19 @@ class VerificateurDisponibilite(QObject):
         echecs: dict[str, str] = {}
         total = len(a_verifier)
         for i, reference in enumerate(a_verifier, 1):
+            if QThread.currentThread().isInterruptionRequested():
+                return
             url = self._candidatures[reference]["offre_url"]
             try:
                 resultats[reference] = verifier_disponibilite(url)
             except RuntimeError as erreur:
-                journal.warning("Offre %s non vérifiée\u00a0: %s", reference, erreur)
+                # Site seul : l'offre suivie reste hors du journal, joint aux signalements.
+                journal.warning("Offre non vérifiée (%s)\u00a0: %s", _site(url), erreur)
                 echecs[reference] = str(erreur)
             # Une offre en erreur ne bloque pas les autres.
             except Exception as erreur:  # noqa: BLE001
                 journal.exception(
-                    "Offre %s non vérifiée (erreur inattendue)", reference
+                    "Offre non vérifiée (%s, erreur inattendue)", _site(url)
                 )
                 echecs[reference] = type(erreur).__name__
             self.progression.emit(i, total)

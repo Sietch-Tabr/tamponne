@@ -9,7 +9,6 @@ from src.types import Offre
 
 DOSSIER_EXPORTS = EXPORTS
 
-NB_PAR_PAGE = 20
 """Taille de page servant à estimer le nombre total d'offres sur le site
 à partir du nombre de pages (« ~N au total » dans l'export) — estimation
 d'affichage, indépendante de la pagination réelle de l'API."""
@@ -43,7 +42,6 @@ def _echapper_html(texte: str) -> str:
 def exporter_html(
     offres: list[Offre],
     resume_filtres: str,
-    nb_pages: int,
     nom_profil: str | None = None,
 ) -> Path:
     """Génère un fichier HTML et retourne son chemin."""
@@ -79,7 +77,6 @@ def exporter_html(
             f"</tr>"
         )
 
-    nb_total_approx = nb_pages * NB_PAR_PAGE
     date_generation = datetime.now().strftime("%d/%m/%Y à %H:%M")
 
     page = f"""<!DOCTYPE html>
@@ -94,8 +91,7 @@ def exporter_html(
 <h1>Offres d'emploi de la fonction publique — Tamponné</h1>
 <div class="meta">
   <strong>Filtres\u00a0:</strong> {_echapper_html(resume_filtres)}<br>
-  <strong>Résultats\u00a0:</strong> {len(offres)} offres affichées
-  (~{nb_total_approx} au total, {nb_pages} page(s))<br>
+  <strong>Résultats\u00a0:</strong> {len(offres)} offre{'s' if len(offres) > 1 else ''}<br>
   <strong>Généré le\u00a0:</strong> {date_generation}
 </div>
 <table>

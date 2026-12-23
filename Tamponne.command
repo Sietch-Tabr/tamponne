@@ -83,7 +83,7 @@ mkdir -p data
 if ! mkdir "$dossier_verrou" 2>/dev/null; then
     pid=$(cat "$dossier_verrou/pid" 2>/dev/null)
     [ -z "$pid" ] && { sleep 1; pid=$(cat "$dossier_verrou/pid" 2>/dev/null); }
-    if [ -n "$pid" ] && ps -p "$pid" -o command= 2>/dev/null | grep -qi "bash\|Tamponne"; then
+    if [ -n "$pid" ] && ps -p "$pid" -o command= 2>/dev/null | grep -qF "Tamponne.command"; then
         prevenir "$deja_ouvert"
         exit 0
     fi

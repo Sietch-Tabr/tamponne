@@ -6,6 +6,7 @@ signaux Qt.
 """
 
 import logging
+import threading
 from collections.abc import Callable, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
@@ -45,6 +46,10 @@ class RechercheImpossible(Exception):
 
     Le message est destiné à être affiché tel quel à l'utilisateur.
     """
+
+
+class RechercheAnnulee(Exception):
+    """Recherche abandonnée à la demande de l'utilisateur."""
 
 
 # Critères renseignés qu'une source ne peut pas appliquer : le site ne les
@@ -163,18 +168,30 @@ def _interroger_source(
     source: SourceOffres,
     filtres: FiltresRecherche,
     rappels: _Rappels,
+    annulation: threading.Event,
 ) -> _Resultat:
     """Interroge une source ; une source sans offre est contrôlée (accueil du
-    site) pour distinguer une recherche vide d'un site en panne."""
+    site) pour distinguer une recherche vide d'un site en panne.
+
+    Raises:
+        RechercheAnnulee: `annulation` levé, constaté entre deux lectures.
+    """
+
+    def _continuer() -> None:
+        if annulation.is_set():
+            raise RechercheAnnulee
 
     def _on_page(page: int, total: int) -> None:
+        _continuer()
         rappels.progression(nom_affiche, page, total)
 
     def _on_fiche(lues: int, total: int) -> None:
+        _continuer()
         rappels.fiches(nom_affiche, lues, total)
 
     try:
         resultat = source.rechercher(filtres, on_page=_on_page, on_fiche=_on_fiche)
+        _continuer()
         if not resultat[0]:
             controler_site(SITES[cle])
         rappels.offres_source(nom_affiche, len(resultat[0]))
@@ -193,6 +210,8 @@ def _resultat_ou_echec(
     signalé et journalisé, les autres sources restent affichées)."""
     try:
         return futur.result()
+    except RechercheAnnulee:
+        raise
     except RuntimeError as erreur:
         journal.warning("%s indisponible\u00a0: %s", nom_affiche, erreur)
         on_avertissement(f"{nom_affiche} indisponible\u00a0: {erreur}")
@@ -234,6 +253,7 @@ def rechercher_toutes_sources(
     on_avertissement: Callable[[str], None] = _ignorer,
     on_echec_source: Callable[[str], None] = _ignorer,
     on_offres_source: Callable[[str, int], None] = _ignorer,
+    annulation: threading.Event | None = None,
 ) -> tuple[list[Offre], int, bool]:
     """Interroge les sources actives en parallèle, puis fusionne et
     dédoublonne leurs résultats.
@@ -262,6 +282,8 @@ def rechercher_toutes_sources(
         on_offres_source: Appelé avec (nom affiché, nombre d'offres
             trouvées avant dédoublonnage) quand une source réussit —
             depuis les threads du pool.
+        annulation: Levé pour abandonner la recherche : les requêtes déjà
+            parties se terminent, aucune autre page n'est lue.
 
     Returns:
         ``(offres, nb_pages, arret_anticipe)`` ; ``nb_pages`` et
@@ -270,7 +292,9 @@ def rechercher_toutes_sources(
 
     Raises:
         RechercheImpossible: aucune source active, ou toutes en échec.
+        RechercheAnnulee: `annulation` a été levé.
     """
+    annulation = annulation or threading.Event()
     cache_fiches = CacheFichesDisque()
     sources = sources_a_interroger(filtres, orgas_cache, cache_fiches)
     if not sources:
@@ -298,7 +322,13 @@ def rechercher_toutes_sources(
                     cle,
                     nom_affiche,
                     pool.submit(
-                        _interroger_source, cle, nom_affiche, source, filtres, rappels
+                        _interroger_source,
+                        cle,
+                        nom_affiche,
+                        source,
+                        filtres,
+                        rappels,
+                        annulation,
                     ),
                 )
             )
@@ -315,6 +345,11 @@ def rechercher_toutes_sources(
             if cle == "choisirleservicepublic":
                 nb_pages_reference = nb_pages
                 arret_anticipe_reference = arret_anticipe
+            elif arret_anticipe:
+                on_avertissement(
+                    f"{nom_affiche}\u00a0: liste incomplète, le site annonce plus "
+                    "d'offres. Préciser la demande."
+                )
 
     cache_fiches.enregistrer()
 

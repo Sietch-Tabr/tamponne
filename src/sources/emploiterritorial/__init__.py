@@ -103,11 +103,8 @@ class EmploiTerritorial:
         if on_page:
             on_page(pages_a_charger, pages_a_charger)
 
-        # Anomalie réelle seulement si on visait tout (pas plafonné par
-        # MAX_PAGES) et qu'il manque des offres par rapport au total annoncé.
-        attendu = min(pages_a_charger * taille_page, nb_offres_total)
-        arret_anticipe = pages_a_charger >= nb_pages and len(toutes_offres) < attendu
-        return toutes_offres, nb_pages, arret_anticipe
+        # Plafond MAX_PAGES ou page incomplète : l'utilisateur en est averti.
+        return toutes_offres, nb_pages, len(toutes_offres) < nb_offres_total
 
 
 def recuperer_detail_offre(url: str) -> DetailOffre:

@@ -26,6 +26,8 @@ Item {
 
     function exporter() {
         const resultat = recherche.exporter()
+        if (!resultat.chemin)
+            return // Échec déjà signalé par « action_echouee ».
         avisExport.chemin = resultat.chemin
         avisExport.message = "Registre exporté (" + resultat.nombre + " offre" + (resultat.nombre > 1 ? "s" : "") + ")\u00a0:"
         avisExport.open()
@@ -45,7 +47,7 @@ Item {
         }
         function onSelection_change() { preparation.restart() }
         function onSuivi_termine(titre: string) {
-            avisSuivi.message = "«\u00a0" + titre + "\u00a0» rejoint les dossiers en cours, avec sa fiche archivée."
+            avisSuivi.message = "«\u00a0" + titre + "\u00a0» rejoint les dossiers en cours, avec sa fiche de poste."
             avisSuivi.open()
         }
         function onAction_echouee(message: string) {
@@ -315,6 +317,14 @@ Item {
                             }
                         }
                     }
+                    BoutonEtiquette {
+                        objectName: "boutonAnnuler"
+                        Layout.alignment: Qt.AlignRight
+                        Layout.topMargin: 10
+                        text: racine.recherche.annulation ? "Annulation…" : "Annuler la recherche"
+                        enabled: !racine.recherche.annulation
+                        onClicked: racine.recherche.annuler()
+                    }
                     Item { Layout.fillHeight: true }
                 }
 
@@ -323,7 +333,8 @@ Item {
                     id: cadreVide
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.max(140, messageVide.implicitHeight + 32)
-                    visible: racine.phase === "vide" || racine.phase === "aucun" || racine.phase === "erreur"
+                    visible: racine.phase === "vide" || racine.phase === "aucun"
+                        || racine.phase === "annulee" || racine.phase === "erreur"
                     couleur: racine.phase === "erreur" ? Theme.rouge : Theme.pointille
 
                     Column {
@@ -349,6 +360,8 @@ Item {
                                 ? "<b>Recherche impossible.</b><br>" + racine.recherche.erreur
                                 : (racine.phase === "aucun"
                                    ? "Aucune offre trouvée.<br>Élargir la demande (versants, lieu, mot-clé)."
+                                   : racine.phase === "annulee"
+                                   ? "Recherche annulée.<br>Modifier la demande ou la relancer."
                                    : "Aucune recherche lancée.<br>Remplir la demande puis «\u00a0Lancer la recherche\u00a0».")
                             Accessible.role: racine.phase === "erreur" ? Accessible.AlertMessage : Accessible.StaticText
                         }
@@ -386,7 +399,17 @@ Item {
                     }
                 }
 
+                Texte {
+                    objectName: "filtreSansResultat"
+                    Layout.fillWidth: true
+                    visible: racine.phase === "resultats" && registre.nombreLignes === 0
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "Aucune offre du registre ne correspond au filtre."
+                    Accessible.role: Accessible.StatusBar
+                }
+
                 Registre {
+                    id: registre
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredHeight: implicitHeight

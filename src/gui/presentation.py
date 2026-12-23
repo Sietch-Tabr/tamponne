@@ -14,6 +14,7 @@ from src.donnees.candidatures import (
     date_depublication,
     depublication_a_signaler,
     dernier_evenement,
+    dossier_clos,
     relance_suggeree,
 )
 from src.filtres import LIBELLES_CATEGORIES, categorie_normalisee, premier_et_reste
@@ -42,6 +43,13 @@ def reformater_date_iso(date_iso: str, annee_courte: bool = False) -> str:
     except ValueError:
         return date_iso
     return jour.strftime("%d/%m/%y" if annee_courte else "%d/%m/%Y")
+
+
+MESSAGE_ECRITURE = (
+    "Enregistrement impossible\u00a0: vérifier l'espace disque et les droits "
+    "du dossier de Tamponné, puis réessayer."
+)
+"""Écriture des données refusée par le système (disque plein, droits)."""
 
 
 @dataclass(frozen=True)
@@ -79,6 +87,10 @@ class ContenuDossier:
     jours_sans_nouvelles: int | None
     """Renseigné seulement si une relance est suggérée (post-it)."""
     disponible: bool
+    archive_presente: bool
+    """Copie PDF de la fiche gardée : le lien « archive PDF » a quelque chose à ouvrir."""
+    clos: bool
+    """Issue connue (refus ou réponse positive)."""
     depublication_a_signaler: bool
     """Offre retirée d'un dossier encore ouvert : post-it « poste probablement
     pourvu » (un dossier clos n'a plus besoin de cet avertissement)."""
@@ -175,6 +187,8 @@ def contenu_dossier(
         tampons=tampons,
         jours_sans_nouvelles=jours,
         disponible=candidature.get("disponible", True),
+        archive_presente=archive_presente,
+        clos=dossier_clos(candidature),
         depublication_a_signaler=depublication_a_signaler(candidature),
         depubliee_le=reformater_date_iso(depuis, annee_courte=True) if depuis else "",
     )

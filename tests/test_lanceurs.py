@@ -195,6 +195,31 @@ def test_tamponne_command_refuse_un_second_lancement(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="script bash")
+def test_tamponne_command_ignore_un_bash_etranger(tmp_path: Path) -> None:
+    """Numéro de processus repris par un autre script bash après un arrêt
+    brutal : le lancement n'est pas refusé."""
+    script, env = _installation_factice(tmp_path, duree=0)
+    verrou = script.parent / "data" / ".lancement.verrou"
+    verrou.mkdir(parents=True)
+    with subprocess.Popen(
+        ["/bin/bash", "-c", "read -r _; :"], stdin=subprocess.PIPE
+    ) as etranger:
+        (verrou / "pid").write_text(f"{etranger.pid}\n", encoding="utf-8")
+        resultat = subprocess.run(
+            ["/bin/bash", str(script)],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=30,
+            check=False,
+            stdin=subprocess.DEVNULL,
+        )
+        assert etranger.poll() is None
+        etranger.communicate(b"\n", timeout=10)
+    assert "lanceur-demarre" in resultat.stdout
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="script bash")
 def test_tamponne_command_reprend_le_verrou_d_un_lancement_interrompu(
     tmp_path: Path,
 ) -> None:
