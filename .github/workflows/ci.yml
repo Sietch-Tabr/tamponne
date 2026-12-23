@@ -35,7 +35,7 @@ jobs:
       - run: uv run pytest -v -ra
 
   typage:
-    name: Style et typage (ruff, mypy, pyright)
+    name: Typage (mypy, pyright)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
