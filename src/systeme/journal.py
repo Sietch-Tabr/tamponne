@@ -6,6 +6,7 @@ avec l'interface, et l'anonymisation du lanceur s'applique à tout.
 """
 
 import logging
+import re
 import sys
 import threading
 from types import TracebackType
@@ -21,10 +22,27 @@ NIVEAUX: Final = {
 
 journal = logging.getLogger(__name__)
 
+# GitHub à part : ces adresses ne disent rien de l'utilisateur et servent au
+# diagnostic des mises à jour.
+_ADRESSE = re.compile(
+    r"(https?://(?!github\.com/)[^/?\s'\"<>]+)[/?][^\s'\"<>]*", re.IGNORECASE
+)
+_CHEMIN_URLLIB3 = re.compile(r"(with url: )\S+")
+_FICHIER_PERSONNEL = re.compile(r"\b(archives|exports)[/\\]+[^'\"\n]+")
+
+
+def masquer(texte: str) -> str:
+    """Retire ce qui désigne une offre ou une demande : chemin des adresses
+    (le site reste), noms des PDF archivés et des exports. Le journal est
+    joint à des signalements publics."""
+    texte = _ADRESSE.sub(r"\1/…", texte)
+    texte = _CHEMIN_URLLIB3.sub(r"\1…", texte)
+    return _FICHIER_PERSONNEL.sub(r"\1/…", texte)
+
 
 class FormatJournal(logging.Formatter):
     """`20:15:07 ERREUR recherche : message`, niveau en français et module
-    sans le préfixe `src.`."""
+    sans le préfixe `src.` ; message et trace passés par `masquer`."""
 
     def __init__(self) -> None:
         super().__init__("%(asctime)s %(niveau)s %(module_court)s : %(message)s")
@@ -33,7 +51,7 @@ class FormatJournal(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         record.niveau = NIVEAUX.get(record.levelno, record.levelname)
         record.module_court = record.name.removeprefix("src.")
-        return super().format(record)
+        return masquer(super().format(record))
 
 
 def _exception_non_rattrapee(

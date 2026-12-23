@@ -4,6 +4,13 @@ Toutes les évolutions notables de Tamponné, de la plus récente à la plus
 ancienne. Le détail de chaque version est aussi publié sur la page
 [Releases](https://github.com/Sietch-Tabr/tamponne/releases) du dépôt.
 
+## [1.7.17] — 2026-12-23
+
+### Confidentialité
+
+- Le journal ne contient plus l'adresse des offres quand un site ne répond pas (il en restait en 1.7.16, contrairement à ce qu'annonçaient ses notes) : seul le nom du site est gardé
+- Les noms des PDF archivés et des exports n'y figurent plus non plus
+
 ## [1.7.16] — 2026-12-23
 
 ### Nouveautés
