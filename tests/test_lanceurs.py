@@ -183,6 +183,7 @@ def test_tamponne_command_refuse_un_second_lancement(tmp_path: Path) -> None:
         text=True,
         env=env,
         timeout=30,
+        check=False,
         stdin=subprocess.DEVNULL,
     )
     assert second.returncode == 0
@@ -207,6 +208,7 @@ def test_tamponne_command_reprend_le_verrou_d_un_lancement_interrompu(
         text=True,
         env=env,
         timeout=30,
+        check=False,
         stdin=subprocess.DEVNULL,
     )
     assert resultat.returncode == 0

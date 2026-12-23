@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Final
+lazy import urllib.parse
 
 from src.donnees.candidatures import (
     TYPES_EVENEMENT,
@@ -17,8 +18,6 @@ from src.donnees.candidatures import (
 )
 from src.filtres import LIBELLES_CATEGORIES, categorie_normalisee, premier_et_reste
 from src.types import Candidature, DetailOffre, Profil
-
-lazy import urllib.parse
 
 LIBELLES_TAMPON: Final[Mapping[str, str]] = {
     "candidature_envoyee": "Envoyée",

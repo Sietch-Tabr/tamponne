@@ -15,15 +15,15 @@ from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
 from src.donnees import cache, parametres_sources, profils
-from src.gui import travailleurs
 from src.donnees.profils import versants_compatibles
 from src.filtres import CATEGORIES, resumer_filtres
+from src.gui import travailleurs
 from src.gui.controleurs import recherche as controleur_recherche
 from src.gui.controleurs.recherche import ControleurRecherche
 from src.gui.modeles.offres import ProxyOffres
+from src.sources import reseau
 from src.sources.choisirleservicepublic import ChoisirLeServicePublic
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
-from src.sources import reseau
 from src.sources.emploiterritorial import EmploiTerritorial
 from src.types import FiltresRecherche, Offre, Profil
 from tests.doubles import Appel, Resultat, SourceFactice

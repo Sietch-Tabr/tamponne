@@ -14,7 +14,7 @@ from src.types import FicheFiltrage, FiltresRecherche, Offre
 
 # Sites sans WAF : User-Agent identifiant l'application et son dépôt.
 USER_AGENT_IDENTIFIE = "tamponne (+https://github.com/Sietch-Tabr/tamponne)"
-_RE_TITRE = re.compile(r"<title[^>]*>(.*?)</title>", re.S | re.I)
+_RE_TITRE = re.compile(r"<title[^>]*>(.*?)</title>", re.DOTALL | re.IGNORECASE)
 _RE_ESPACES = re.compile(r"\s+")
 _RE_LIGNES_VIDES = re.compile(r"\n{3,}")
 _SAUT = "\x00"

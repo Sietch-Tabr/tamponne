@@ -7,9 +7,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from src.sources import reseau
 from src.sources import choisirleservicepublic as csp
-from src.sources import emploiterritorial, fhf, passerellesmef
+from src.sources import emploiterritorial, fhf, passerellesmef, reseau
 from src.types import Offre
 
 

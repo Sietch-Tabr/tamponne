@@ -12,13 +12,11 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import cast
 
-
-from src.sources import reseau
 from src.filtres import libelle_lieu, lieu_correspond, numero_departement_texte
+from src.sources import reseau
 from src.sources.base import CacheFiches
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
 from src.sources.fiches import LECTEURS, lire_fiches
-from src.sources.reseau import Session
 from src.sources.passerellesmef.api import (
     construire_url_recherche,
     construire_url_resultats,
@@ -33,16 +31,17 @@ from src.sources.passerellesmef.extraction import (
     extraire_offres,
     extraire_totaux,
 )
-from src.sources.passerellesmef.formulaire import (
-    analyser_formulaire,
-    construire_recherche,
-)
 from src.sources.passerellesmef.filtrage import (
     extraire_fiche,
     fiche_correspond,
     fiche_necessaire,
     organisations_de_bercy,
 )
+from src.sources.passerellesmef.formulaire import (
+    analyser_formulaire,
+    construire_recherche,
+)
+from src.sources.reseau import Session
 from src.types import DetailOffre, FicheFiltrage, FiltresRecherche, Offre, PageAPI
 
 journal = logging.getLogger(__name__)

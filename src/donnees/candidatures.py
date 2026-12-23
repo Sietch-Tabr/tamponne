@@ -306,7 +306,8 @@ def dernier_evenement(candidature: Candidature) -> EvenementCandidature | None:
     historique = candidature.get("historique") or []
     if not historique:
         return None
-    return sorted(historique, key=lambda e: e["date"])[-1]
+    # Pas `max` : à date égale il rendrait le premier saisi, pas le dernier.
+    return sorted(historique, key=lambda e: e["date"])[-1]  # noqa: FURB192
 
 
 def marquer_disponibilite(reference: str, disponible: bool) -> None:

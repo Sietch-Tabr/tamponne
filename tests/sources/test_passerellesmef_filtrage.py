@@ -1,10 +1,10 @@
 """Tests du filtrage côté client de Passerelles/MEF (pas de réseau)."""
 
-import pytest
 from unittest.mock import Mock
 
-from src.sources import reseau
-from src.sources import passerellesmef
+import pytest
+
+from src.sources import passerellesmef, reseau
 from src.sources.choisirleservicepublic.extraction import DETAIL_VIDE
 from src.sources.passerellesmef.filtrage import (
     extraire_fiche,
@@ -46,7 +46,7 @@ def _fiche(**modifs: object) -> FicheFiltrage:
 
 def test_extraire_fiche_prefere_la_localisation_puis_le_code_postal() -> None:
     avec_numero = _detail(
-        **{"Localisation_du_poste": "France, Pays de Loire, Loire Atlantique (44)"}
+        Localisation_du_poste="France, Pays de Loire, Loire Atlantique (44)"
     )
     extrait = extraire_fiche(avec_numero)
     assert extrait is not None
@@ -70,7 +70,7 @@ def test_extraire_fiche_lit_categorie_domaine_et_options() -> None:
             Catégorie="Catégorie A (cadre)",
             Directions_et_Services="DGFiP",
             Management="Oui",
-            **{"Télétravail_possible": "Non"},
+            Télétravail_possible="Non",
         )
     )
     assert fiche == {
@@ -220,7 +220,7 @@ def test_rechercher_localisation_lit_le_lieu_manquant_sur_la_fiche(
 def test_rechercher_localisation_ecarte_une_fiche_d_un_autre_departement(
     _site: dict[str, DetailOffre],
 ) -> None:
-    _site["sans-lieu"] = _detail(**{"Localisation_du_poste": "France, Somme (80)"})
+    _site["sans-lieu"] = _detail(Localisation_du_poste="France, Somme (80)")
     assert _references({"localisations": ["Paris"]}) == ["paris"]
 
 

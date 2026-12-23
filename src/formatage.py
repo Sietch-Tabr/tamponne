@@ -38,8 +38,7 @@ def reformater_date(date_str: str) -> str:
     if len(parties) != 3:
         return date_str
     jour, mois_nom, annee = parties
-    if jour.endswith("er"):
-        jour = jour[:-2]
+    jour = jour.removesuffix("er")
     mois = _MOIS_FR.get(mois_nom.lower())
     if mois is None or not jour.isdigit() or not annee.isdigit():
         return date_str

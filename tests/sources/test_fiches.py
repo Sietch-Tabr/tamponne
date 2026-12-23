@@ -6,7 +6,6 @@ from unittest.mock import Mock
 import pytest
 
 from src.sources import reseau
-from src.sources import fiches
 from src.sources.fiches import lire_fiches
 from src.types import FicheFiltrage
 

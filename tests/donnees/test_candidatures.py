@@ -419,7 +419,7 @@ def test_marquer_disponibilite_date_la_depublication_a_la_premiere_constatation(
 
     class _Demain(date):
         @classmethod
-        def today(cls) -> "_Demain":
+        def today(cls) -> _Demain:
             return cls(2030, 1, 1)
 
     monkeypatch.setattr(candidatures, "date", _Demain)

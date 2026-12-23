@@ -86,7 +86,7 @@ def simuler_reseau(
     `ReponseHttp` seule est rendue à chaque requête."""
     if isinstance(comportement, ReponseHttp):
         reponse = comportement
-        comportement = lambda *_: reponse  # noqa: E731
+        comportement = lambda *_: reponse
     faux = FauxGestionnaire(comportement)
     monkeypatch.setattr(reseau, "_gestionnaire", lambda _: faux)
     return faux

@@ -13,9 +13,9 @@ from PySide6.QtCore import (
     Property,
     QModelIndex,
     QObject,
+    Qt,
     QThread,
     QUrl,
-    Qt,
     Signal,
     Slot,
 )
@@ -51,9 +51,9 @@ from src.gui.presentation import contenu_detail, libelle_selection, resume_regis
 from src.gui.travailleurs import MESSAGE_INATTENDU, TacheReseau, TravailleurRecherche
 from src.recherche.export import exporter_html
 from src.recherche.orchestration import post_traiter_resultats
+from src.sources import reseau
 from src.sources.choisirleservicepublic import MAX_PAGES
 from src.sources.detail import recuperer_detail_offre
-from src.sources import reseau
 from src.types import DetailOffre, FiltresRecherche, Offre, Organisations, Profil
 
 journal = logging.getLogger(__name__)

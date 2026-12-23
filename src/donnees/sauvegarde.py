@@ -16,9 +16,9 @@ import os
 import re
 import shutil
 import tempfile
-lazy import zipfile
 from datetime import datetime
 from pathlib import Path
+lazy import zipfile
 
 from src.donnees import (
     cache,

@@ -13,9 +13,9 @@ from PySide6.QtCore import (
     QModelIndex,
     QObject,
     QPersistentModelIndex,
+    Qt,
     QThread,
     QUrl,
-    Qt,
     Signal,
     Slot,
 )
@@ -23,9 +23,9 @@ from PySide6.QtGui import QDesktopServices
 
 from src.donnees.candidatures import (
     TYPES_EVENEMENT,
+    a_reverifier,
     ajouter_evenement,
     charger_candidatures,
-    a_reverifier,
     chemin_archive_pdf,
     depublication_a_signaler,
     dossier_clos,

@@ -78,9 +78,7 @@ class ModeleOffres(QAbstractTableModel):
             return ENTETES[section]
         return None
 
-    def data(  # noqa: PLR0911 - une valeur par rôle Qt
-        self, index: _Index, role: int = Qt.ItemDataRole.DisplayRole
-    ) -> object:
+    def data(self, index: _Index, role: int = Qt.ItemDataRole.DisplayRole) -> object:
         if not index.isValid():
             return None
         ligne, colonne = index.row(), index.column()

@@ -63,7 +63,7 @@ def construire_url_recherche(
 def obtenir_page_recherche(session: Session, url: str) -> PageAPI:
     """Télécharge une page de résultats."""
     html = session.lire(url).texte()
-    title_m = re.search(r"<title>(.*?)</title>", html, re.S)
+    title_m = re.search(r"<title>(.*?)</title>", html, re.DOTALL)
     return {"html": html, "title": title_m.group(1).strip() if title_m else ""}
 
 

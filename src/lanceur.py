@@ -572,6 +572,7 @@ def version_uv(uv: str) -> str:
             capture_output=True,
             text=True,
             timeout=15,
+            check=False,
             creationflags=drapeaux,
         ).stdout.split()
     except OSError, subprocess.SubprocessError:
@@ -646,12 +647,12 @@ def _rediger_rapport(
 ) -> None:
     """Remplit `rapport` : cause reconnue et détail technique."""
     cause = next(
-        (motif for modele, motif in CAUSES if re.search(modele, erreur, re.I)),
+        (motif for modele, motif in CAUSES if re.search(modele, erreur, re.IGNORECASE)),
         None,
     )
     if not uv_a_jour and cause in (None, MOTIF_PYTHON):
         cause = MOTIF_MAJ_UV
-    if cause == MOTIF_MAJ_UV and re.search(MODELE_RESEAU, erreur_maj, re.I):
+    if cause == MOTIF_MAJ_UV and re.search(MODELE_RESEAU, erreur_maj, re.IGNORECASE):
         cause = MOTIF_MAJ_UV_RESEAU
     rapport.motif = cause or MOTIF_SYNCHRONISATION
     autres = [

@@ -233,7 +233,9 @@ _RE_DATE_LIMITE = re.compile(r"Date limite de candidature\s*:\s*(\S+)", re.IGNOR
 
 def _extraire_lien_postuler(soup: BeautifulSoup) -> str:
     """URL du portail de candidature réel — souvent externe au site."""
-    lien = soup.find("a", string=re.compile(r"Postuler sur le site employeur", re.I))
+    lien = soup.find(
+        "a", string=re.compile(r"Postuler sur le site employeur", re.IGNORECASE)
+    )
     if not isinstance(lien, Tag):
         return ""
     return str(lien.get("href", ""))

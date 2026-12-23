@@ -180,11 +180,17 @@ def _boutons_visibles(item: Any) -> dict[str, bool]:
         for enfant in element.childItems():
             texte = enfant.property("text")
             if (
-                texte in ("Postuler", "Consulter en ligne", "Postuler sur le site")
-                or texte == "Tamponner pour suivi"
-            ) and enfant.metaObject().indexOfMethod("clicked()") >= 0:
-                if enfant.isVisible():
-                    trouves[texte] = bool(enfant.property("enabled"))
+                texte
+                in (
+                    "Postuler",
+                    "Consulter en ligne",
+                    "Postuler sur le site",
+                    "Tamponner pour suivi",
+                )
+                and enfant.metaObject().indexOfMethod("clicked()") >= 0
+                and enfant.isVisible()
+            ):
+                trouves[texte] = bool(enfant.property("enabled"))
             parcourir(enfant)
 
     parcourir(item)

@@ -17,15 +17,15 @@ import shutil
 import sys
 import tempfile
 import tomllib
-lazy import http.client
-lazy import urllib.error
-lazy import urllib.request
-lazy import xml.etree.ElementTree as ElementTree
-lazy import zipfile
 from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import cast
+lazy import http.client
+lazy import urllib.error
+lazy import urllib.request
+lazy import zipfile
+lazy from xml.etree import ElementTree
 
 from src.types import EchecMaj, InfoMaj
 from src.utils import ecriture_atomique

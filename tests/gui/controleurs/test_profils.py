@@ -103,7 +103,9 @@ def test_rafraichir_memes_fiches_met_a_jour_sans_reinitialiser(
     fiches = profils.charger_profils()
     fiches["hospitalier-achats"]["label"] = "Achats hospitaliers"
     profils.sauvegarder_profils(fiches)
-    with qtbot.assertNotEmitted(modele.modelReset):
-        with qtbot.waitSignal(modele.dataChanged, timeout=1000):
-            controleur.rafraichir()
+    with (
+        qtbot.assertNotEmitted(modele.modelReset),
+        qtbot.waitSignal(modele.dataChanged, timeout=1000),
+    ):
+        controleur.rafraichir()
     assert _valeur(controleur, 1, b"intitule") == "Achats hospitaliers"

@@ -25,16 +25,16 @@ from src.sources.base import (
     controler_site,
     deduplique_offres,
 )
-from src.sources.choisirleservicepublic.api import URL_SITE as SITE_CSP
-from src.sources.emploiterritorial.api import URL_SITE as SITE_TERRITORIAL
-from src.sources.fhf.api import URL_SITE as SITE_FHF
-from src.sources.passerellesmef.api import URL_SITE as SITE_PASSERELLES
 from src.sources.choisirleservicepublic import ChoisirLeServicePublic
+from src.sources.choisirleservicepublic.api import URL_SITE as SITE_CSP
 from src.sources.choisirleservicepublic.extraction import filtrer_grades_superieurs
 from src.sources.emploiterritorial import EmploiTerritorial
+from src.sources.emploiterritorial.api import URL_SITE as SITE_TERRITORIAL
 from src.sources.fhf import Fhf
+from src.sources.fhf.api import URL_SITE as SITE_FHF
 from src.sources.fhf.dedoublonnage import filtrer_doublons_fhf
 from src.sources.passerellesmef import PasserellesMef
+from src.sources.passerellesmef.api import URL_SITE as SITE_PASSERELLES
 from src.types import FiltresRecherche, Offre, Organisations, ResultatTraite
 
 journal = logging.getLogger(__name__)

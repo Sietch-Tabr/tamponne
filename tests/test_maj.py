@@ -8,11 +8,11 @@ import tempfile
 import urllib.request
 import zipfile
 from email.message import Message
-from xml.sax.saxutils import escape
 from pathlib import Path
 from typing import Literal, Self
 from unittest.mock import Mock
 from urllib.error import HTTPError, URLError
+from xml.sax.saxutils import escape
 
 import pytest
 

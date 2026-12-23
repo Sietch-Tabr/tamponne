@@ -9,7 +9,7 @@ from unittest.mock import Mock
 # posé avant tout import de PySide6.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-import pytest  # noqa: E402
+import pytest
 
 from src import lanceur, maj
 from src.donnees import (
