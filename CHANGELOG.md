@@ -4,6 +4,32 @@ Toutes les évolutions notables de Tamponné, de la plus récente à la plus
 ancienne. Le détail de chaque version est aussi publié sur la page
 [Releases](https://github.com/Sietch-Tabr/tamponne/releases) du dépôt.
 
+## [1.7.16] — 2026-12-23
+
+### Nouveautés
+
+- Recherche : « Annuler la recherche » arrête une recherche en cours
+- Réglages : après « Au prochain lancement », l'avis indique que la mise à jour est programmée et permet d'y renoncer
+- Suivi : un événement (refus, réponse…) peut être ajouté quand l'offre est dépubliée, tant que le dossier est ouvert
+- Clavier : le calendrier se parcourt aux flèches, le registre suit la ligne choisie et replier un groupe garde la position
+
+### Corrections
+
+- Fermer la fenêtre n'attend plus la fin de la vérification de toutes les offres suivies
+- Une source qui n'a pas tout chargé est signalée « liste incomplète »
+- Sauvegarde : un fichier endommagé ou protégé par un mot de passe donne un message clair
+- Un enregistrement impossible (disque plein, droits) est signalé au lieu de rester sans effet
+- Une page de maintenance n'est plus archivée à la place du PDF, et « archive PDF » n'apparaît que si le fichier existe
+- Une demande supprimée puis recréée sous le même nom marque de nouveau ses offres « Nouveau »
+- Un filtre du registre sans résultat le dit, et un bouton désactivé se voit
+- La fenêtre ne descend plus sous 1180 × 700, taille où les boutons débordaient
+- Export : le total approximatif, faux avec plusieurs sources, est retiré
+- macOS et Linux : un autre programme bash n'empêche plus l'ouverture de Tamponné
+
+### Confidentialité
+
+- Le journal ne contient plus la référence ni l'adresse des offres suivies
+
 ## [1.7.15] — 2026-12-22
 
 ### Corrections
