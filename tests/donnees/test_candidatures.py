@@ -557,3 +557,14 @@ def test_generer_archive_pdf_refuse_une_page_html(
     )
     assert not candidatures.generer_archive_pdf("ref-1", _PAGE_AVEC_LIEN_PDF)
     assert not candidatures.chemin_archive_pdf("ref-1").exists()
+
+
+def test_archive_non_supprimee_journalisee_sans_reference(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    refus = PermissionError(13, "Permission denied", "MINT_2026-1.pdf")
+    monkeypatch.setattr(Path, "unlink", Mock(side_effect=refus))
+    with caplog.at_level("WARNING"):
+        candidatures.supprimer_candidature("MINT_2026-1")
+    assert "Permission denied" in caplog.text
+    assert "MINT_2026-1" not in caplog.text

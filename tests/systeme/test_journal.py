@@ -74,3 +74,40 @@ def test_message_qt_journalise_sous_sa_categorie(flux: io.StringIO) -> None:
         QtMsgType.QtWarningMsg, QMessageLogContext(), "Fenetre.qml:12: erreur"
     )
     assert " AVERTISSEMENT qt : Fenetre.qml:12: erreur" in flux.getvalue()
+
+
+def test_adresse_d_offre_reduite_au_site_jusque_dans_la_trace(
+    flux: io.StringIO,
+) -> None:
+    url = "https://choisirleservicepublic.gouv.fr/offre-emploi/chef-MINT_2026-1/?a=b"
+    try:
+        try:
+            raise OSError("Max retries exceeded with url: /offre-emploi/MINT_2026-1/")
+        except OSError as cause:
+            raise RuntimeError(f"Erreur réseau lors du chargement de {url}") from cause
+    except RuntimeError as erreur:
+        logging.getLogger("src.gui").warning("Offre non vérifiée : %s", erreur)
+        logging.getLogger("src.gui").exception("Tâche réseau")
+    texte = flux.getvalue()
+    assert "MINT_2026-1" not in texte
+    assert texte.count("https://choisirleservicepublic.gouv.fr/…") == 2
+    assert "Traceback" in texte
+
+
+@pytest.mark.parametrize(
+    "chemin",
+    [
+        "/Users/x/data/archives/MINT_2026-1.pdf",
+        "C:\\\\Tamponne\\\\data\\\\archives\\\\MINT_2026-1.pdf",
+        "/Users/x/exports/MINT_2026-1.html",
+    ],
+)
+def test_nom_de_fichier_personnel_masque(chemin: str) -> None:
+    texte = journal.masquer(f"[Errno 13] Permission denied: '{chemin}'")
+    assert "MINT_2026-1" not in texte
+    assert texte.startswith("[Errno 13] Permission denied")
+
+
+def test_adresse_de_github_gardee() -> None:
+    adresse = "https://github.com/Sietch-Tabr/tamponne/releases.atom"
+    assert journal.masquer(adresse) == adresse

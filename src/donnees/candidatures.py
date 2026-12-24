@@ -311,7 +311,11 @@ def supprimer_candidature(reference: str) -> None:
     try:
         chemin_archive_pdf(reference).unlink(missing_ok=True)
     except OSError as erreur:
-        journal.warning("Archive PDF non supprimée\u00a0: %s", erreur)
+        # `erreur` entier donnerait le nom du fichier, donc la référence de l'offre.
+        journal.warning(
+            "Archive PDF non supprimée\u00a0: %s",
+            erreur.strerror or type(erreur).__name__,
+        )
 
 
 def source_candidature(candidature: Candidature) -> str:
