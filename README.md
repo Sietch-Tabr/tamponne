@@ -66,7 +66,7 @@ uv, installé au premier lancement, peut servir à d'autres logiciels : il reste
 - **Nouvelles offres** — à chaque lancement d'une fiche, les offres jamais vues pour elle portent le tampon « Nouveau » dans le registre, avec un filtre pour ne voir qu'elles
 - **Registre des offres** — pagination complète (jusqu'à 20 pages par source), tri par colonne, filtre en direct, export HTML des offres affichées
 - **Filtre grades supérieurs** — offres IDIV/IP/AFIPA écartées par défaut, réintégrables
-- **Suivi de candidature** — dossiers tamponnés depuis le registre avec fiche de poste archivée en PDF, historique d'événements modifiable, relance suggérée après 3 semaines sans nouvelles, vérification des offres dépubliées
+- **Suivi de candidature** — dossiers tamponnés depuis le registre avec la fiche de poste (et sa copie PDF pour les offres de Choisir le service public), historique d'événements modifiable, relance suggérée après 3 semaines sans nouvelles, vérification des offres dépubliées
 - **Accessibilité** — contrastes WCAG AA vérifiés par les tests, navigation au clavier, éléments exposés aux lecteurs d'écran, option « Réduire les animations »
 - **Cache organisations** — liste des ministères et sous-organisations mise en cache 7 jours, rafraîchissable depuis Réglages
 - **Raccourci et sauvegarde** — ajout au menu des applications, export et import des données (voir plus haut)
@@ -162,7 +162,7 @@ data/
   raccourci.json             dossier visé par le raccourci, question déjà posée
   sauvegarde-avant-import.zip  données d'avant le dernier import
   tamponne.log               journal des lancements et des erreurs (archive : tamponne.1.log)
-  archives/                  archives PDF des offres suivies
+  archives/                  archives PDF des offres suivies (Choisir le service public)
 exports/                     fichiers HTML générés
 outils/
   maquette/                  maquette de référence (HTML)

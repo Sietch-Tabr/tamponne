@@ -213,9 +213,9 @@ Item {
 
                 FeuilleNotice {
                     titre: "Les dossiers de suivi"
-                    Definition { text: "Dans le registre, sélectionner une offre puis «\u00a0Tamponner pour suivi\u00a0» ouvre un dossier et archive la fiche de poste en PDF. Le statut est toujours celui du dernier tampon de l'historique." }
+                    Definition { text: "Dans le registre, sélectionner une offre puis «\u00a0Tamponner pour suivi\u00a0» ouvre un dossier et garde la fiche de poste, avec sa copie PDF si l'offre vient de Choisir le service public. Le statut est toujours celui du dernier tampon de l'historique." }
                     Terme { text: "voir l'offre · archive PDF · détail" }
-                    Definition { text: "L'offre en ligne, la copie PDF conservée au moment du suivi (consultable hors ligne), ou la fiche de poste dans Tamponné." }
+                    Definition { text: "L'offre en ligne, la copie PDF conservée au moment du suivi (consultable hors ligne, si elle existe), ou la fiche de poste dans Tamponné. «\u00a0archive PDF\u00a0» remplace «\u00a0voir l'offre\u00a0» quand l'offre est dépubliée\u00a0; avant, la copie s'ouvre depuis «\u00a0détail\u00a0»." }
                     Terme { text: "ajouter un événement" }
                     Definition { text: "Envoi, accusé de réception, entretien, relance, réponse… Le type proposé est la suite logique du dernier tampon, à sa date. Une note est possible." }
                     Terme { text: "Relance suggérée" }
