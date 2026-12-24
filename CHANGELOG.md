@@ -4,7 +4,9 @@ Toutes les évolutions notables de Tamponné, de la plus récente à la plus
 ancienne. Le détail de chaque version est aussi publié sur la page
 [Releases](https://github.com/Sietch-Tabr/tamponne/releases) du dépôt.
 
-## [1.7.17] — 2026-12-23
+## [1.7.18] — 2026-12-24
+
+La 1.7.17 n'a pas été publiée : son tag, posé par erreur, contient la 1.7.16.
 
 ### Confidentialité
 
